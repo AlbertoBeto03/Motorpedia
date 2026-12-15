@@ -676,7 +676,7 @@
       }).join("")}`).join("");
 
     $("#compareTableWrap").innerHTML = `<table class="compareTable compareTableV5">
-      <thead><tr><th>Especificación</th>${list.map(v => `<th><span class="compareHeadType">${v.type === "car" ? "COCHE" : "MOTO"}</span>${esc(v.name)}<small>${esc([generationLabel(v.generation), v.yearText].filter(Boolean).join(" · "))}</small><button class="removeCompare" data-id="${escapeAttr(v.id)}">Quitar</button></th>`).join("")}</tr></thead>
+      <thead><tr><th>Especificación</th>${list.map(v => `<th><span class="compareHeadType">${v.type === "car" ? "COCHE" : "MOTO"}${v.favorite ? `<span class="compareFav">★ Favorito</span>` : ""}</span>${esc(v.name)}<small>${esc([generationLabel(v.generation), v.yearText].filter(Boolean).join(" · "))}</small><button class="removeCompare" data-id="${escapeAttr(v.id)}">Quitar</button></th>`).join("")}</tr></thead>
       <tbody>${body}</tbody>
     </table>
     ${list.length > 1 ? `<p class="compareLegend"><span class="isBestDot"></span>Mejor valor de la comparación</p>` : ""}`;
@@ -684,7 +684,7 @@
   };
 
   window.MotorpediaSpecs = {
-    version: "5.1", groups: GROUPS,
+    version: "5.2", groups: GROUPS,
     segmentInfo, segmentLabel, segmentOrder, bodyBase, bodyLabel, bodyParts,
     fuelInfo, fuelGroupOrder: FUEL_GROUP_ORDER, driveInfo, a2Info, bcfInfo,
     generationLabel, productionText, quickFactsHtml, updatedHtml, renderValue, detailEntries, labelFor

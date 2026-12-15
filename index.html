@@ -7,9 +7,9 @@
   <title>Motorpedia</title>
   <link rel="stylesheet" href="styles.css?v=4">
   <link rel="stylesheet" href="classification.css?v=5.0">
-  <link rel="stylesheet" href="experience.css?v=4.2">
+  <link rel="stylesheet" href="experience.css?v=5.2">
   <link rel="stylesheet" href="media.css?v=4.3">
-  <link rel="stylesheet" href="specs.css?v=5.1">
+  <link rel="stylesheet" href="specs.css?v=5.2">
 </head>
 <body>
 <header class="topbar">
@@ -95,6 +95,11 @@
     </div>
     <div class="explorerToolbar">
       <label class="searchBox"><span>⌕</span><input id="carSearch" type="search" placeholder="Busca BMW M3, Porsche 911, Toyota GR Yaris…" autocomplete="off"></label>
+      <div class="quickFilters" id="carQuickFilters" role="group" aria-label="Filtros rápidos">
+        <button type="button" class="quickChip quickChipFav" data-quick="fav" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.5 5.1 5.6.8-4 3.9.9 5.6L10 14.6l-5 2.6.9-5.6-4-3.9 5.6-.8z"/></svg><span>Favoritos</span><b data-quick-count></b></button>
+        <button type="button" class="quickChip" data-quick="photo" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h2l1.2-1.6h4.6L13.5 5h2A1.5 1.5 0 0 1 17 6.5v8A1.5 1.5 0 0 1 15.5 16h-11A1.5 1.5 0 0 1 3 14.5z"/><circle cx="10" cy="10.3" r="3"/></svg><span>Con foto</span><b data-quick-count></b></button>
+        <button type="button" class="quickChip" data-quick="article" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 2.5h6l3.5 3.5v10a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 4 16V4a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M11.5 2.5V6H15M7 9.5h6M7 12.5h6"/></svg><span>Con artículo</span><b data-quick-count></b></button>
+      </div>
     </div>
     <div id="carExplorerContext" class="explorerContext hidden"></div>
     <div class="contentGrid explorerContentGrid">
@@ -107,9 +112,7 @@
         <label>Tracción<select id="carDriveFilter"><option value="">Todas</option></select></label>
         <label>Potencia mínima<input id="carMinPower" type="number" min="0" step="10" placeholder="CV"></label>
         <label>Año desde<input id="carMinYear" type="number" min="1800" max="2100" placeholder="1990"></label>
-        <label>Selección<select id="carFavFilter"><option value="">Todos los coches</option><option value="yes">★ Solo favoritos</option></select></label>
-        <label>Contenido<select id="carMediaFilter"><option value="">Todo</option><option value="photo">Con foto</option><option value="article">Con artículo</option><option value="both">Foto + artículo</option></select></label>
-        <label>Ordenar<select id="carSort"><option value="name">Nombre A–Z</option><option value="yearDesc">Más recientes</option><option value="powerDesc">Más potentes</option><option value="zero100Asc">Más rápidos (0-100)</option><option value="weightAsc">Menor peso</option><option value="kgcvAsc">Mejor kg/CV</option><option value="bcfDesc">Más fiables</option><option value="priceAsc">Más baratos (ocasión)</option></select></label>
+        <label>Ordenar<select id="carSort"><option value="name">Nombre A–Z</option><option value="favFirst">Favoritos primero</option><option value="yearDesc">Más recientes</option><option value="powerDesc">Más potentes</option><option value="zero100Asc">Más rápidos (0-100)</option><option value="weightAsc">Menor peso</option><option value="kgcvAsc">Mejor kg/CV</option><option value="bcfDesc">Más fiables</option><option value="priceAsc">Más baratos (ocasión)</option></select></label>
       </aside>
       <div class="results">
         <div class="resultHead"><div><strong id="carResultCount">0</strong> resultados</div><span id="carResultContext">Todos los coches</span></div>
@@ -126,6 +129,11 @@
     </div>
     <div class="explorerToolbar">
       <label class="searchBox"><span>⌕</span><input id="motoSearch" type="search" placeholder="Busca MT-07, Street Triple, RSV4, Trail A2…" autocomplete="off"></label>
+      <div class="quickFilters" id="motoQuickFilters" role="group" aria-label="Filtros rápidos">
+        <button type="button" class="quickChip quickChipFav" data-quick="fav" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.5 5.1 5.6.8-4 3.9.9 5.6L10 14.6l-5 2.6.9-5.6-4-3.9 5.6-.8z"/></svg><span>Favoritos</span><b data-quick-count></b></button>
+        <button type="button" class="quickChip" data-quick="photo" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h2l1.2-1.6h4.6L13.5 5h2A1.5 1.5 0 0 1 17 6.5v8A1.5 1.5 0 0 1 15.5 16h-11A1.5 1.5 0 0 1 3 14.5z"/><circle cx="10" cy="10.3" r="3"/></svg><span>Con foto</span><b data-quick-count></b></button>
+        <button type="button" class="quickChip" data-quick="article" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 2.5h6l3.5 3.5v10a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 4 16V4a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M11.5 2.5V6H15M7 9.5h6M7 12.5h6"/></svg><span>Con artículo</span><b data-quick-count></b></button>
+      </div>
     </div>
     <div id="motoExplorerContext" class="explorerContext hidden"></div>
     <div class="contentGrid explorerContentGrid">
@@ -137,7 +145,6 @@
         <label>Carnet A2<select id="motoA2Filter"><option value="">Todas</option><option value="yes">Aptas para A2</option><option value="factory">Diseñadas para A2</option><option value="limitable">Limitables a A2</option><option value="no">Sin A2</option></select></label>
         <label>Potencia mínima<input id="motoMinPower" type="number" min="0" step="5" placeholder="CV"></label>
         <label>Año desde<input id="motoMinYear" type="number" min="1800" max="2100" placeholder="2015"></label>
-        <label>Contenido<select id="motoMediaFilter"><option value="">Todo</option><option value="photo">Con foto</option><option value="article">Con artículo</option><option value="both">Foto + artículo</option></select></label>
         <label>Ordenar<select id="motoSort"><option value="name">Nombre A–Z</option><option value="yearDesc">Más recientes</option><option value="powerDesc">Más potentes</option><option value="weightAsc">Menor peso</option><option value="kgcvAsc">Mejor kg/CV</option><option value="seatAsc">Asiento más bajo</option><option value="priceAsc">Más baratas (ocasión)</option></select></label>
       </aside>
       <div class="results">
@@ -194,11 +201,11 @@
   <div id="dialogContent"></div>
 </dialog>
 
-<footer><span>MOTORPEDIA <small class="versionStamp">V5.1</small></span><span>Google Sheets → Web · GitHub Pages</span></footer>
-<script src="app.js?v=5.0"></script>
-<script src="specs.js?v=5.1"></script>
+<footer><span>MOTORPEDIA <small class="versionStamp">V5.2</small></span><span>Google Sheets → Web · GitHub Pages</span></footer>
+<script src="app.js?v=5.2"></script>
+<script src="specs.js?v=5.2"></script>
 <script src="media.js?v=5.0"></script>
-<script src="classification.js?v=5.0"></script>
-<script src="experience.js?v=5.0"></script>
+<script src="classification.js?v=5.2"></script>
+<script src="experience.js?v=5.2"></script>
 </body>
 </html>

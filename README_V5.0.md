@@ -32,3 +32,10 @@ Adaptación de la web a la base de datos con las columnas nuevas (diciembre de 2
 - El valor de mercado (intervalo de ocasión) es el único precio destacado. El precio original (coches) o de nueva (motos) pasa a ser un dato secundario, en pequeño, tanto en la tarjeta como en la cabecera de la ficha.
 - Las alturas de asiento con rango (asiento regulable, p. ej. `770-800`) se muestran como «770 – 800 mm · Regulable».
 - Base de datos actualizada tras corregir en el Sheet: versiones del Audi A6 convertidas en fecha, años del 911 Turbo Cabrio (996), 8 celdas de dimensiones de coches mal escritas y 51 alturas de asiento de motos que tenían dimensiones completas.
+
+## V5.2
+
+- Filtros rápidos bajo el buscador de coches y motos: **★ Favoritos**, **Con foto** y **Con artículo**. Se pueden combinar y cada botón indica cuántos resultados quedan al activarlo. Sustituyen a los desplegables «Selección» y «Contenido» del panel lateral.
+- Los coches con ⭐ en la hoja llevan la etiqueta «★ Favorito» en la tarjeta, un borde dorado y la estrella sobre la foto. También salen marcados en el comparador y en la página de cada marca (★ con el número de versiones favoritas por modelo y generación).
+- Nueva ordenación «Favoritos primero».
+- El botón ★ de motos solo aparece si la hoja Motos tiene alguna moto marcada con ⭐.
