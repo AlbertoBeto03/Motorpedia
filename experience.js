@@ -1,24 +1,25 @@
-/* Motorpedia V5.0 — portada y exploradores independientes de coches/motos
- * Coches: filtros de segmento, carrocería, combustible, tracción y favoritos.
+/* Motorpedia V5.2 — portada y exploradores independientes de coches/motos
+ * Filtros rápidos (★ favoritos, con foto, con artículo) bajo el buscador.
+ * Coches: filtros de segmento, carrocería, combustible y tracción.
  * Motos: categoría, subcategoría y carnet A2 (de serie o limitable).
  */
 (() => {
   const explorerState = {
-    car: { visible: 48, locked: null },
-    moto: { visible: 48, locked: null }
+    car: { visible: 48, locked: null, quick: { fav: false, photo: false, article: false } },
+    moto: { visible: 48, locked: null, quick: { fav: false, photo: false, article: false } }
   };
   let initialized = false;
 
   const cfg = {
     car: {
       view: "cars", search: "carSearch", brand: "carBrandFilter",
-      category: "carSegmentFilter", subcategory: "carBodyFilter", fuel: "carFuelFilter", drive: "carDriveFilter", fav: "carFavFilter",
-      minPower: "carMinPower", minYear: "carMinYear", media: "carMediaFilter", sort: "carSort",
+      category: "carSegmentFilter", subcategory: "carBodyFilter", fuel: "carFuelFilter", drive: "carDriveFilter", quick: "carQuickFilters",
+      minPower: "carMinPower", minYear: "carMinYear", sort: "carSort",
       grid: "carGrid", count: "carResultCount", context: "carResultContext", load: "carLoadMore", clear: "clearCarFilters", lock: "carExplorerContext", total: "carsTotal"
     },
     moto: {
       view: "motos", search: "motoSearch", brand: "motoBrandFilter", category: "motoCategoryFilter", subcategory: "motoSubcategoryFilter", a2: "motoA2Filter",
-      minPower: "motoMinPower", minYear: "motoMinYear", media: "motoMediaFilter", sort: "motoSort",
+      quick: "motoQuickFilters", minPower: "motoMinPower", minYear: "motoMinYear", sort: "motoSort",
       grid: "motoGrid", count: "motoResultCount", context: "motoResultContext", load: "motoLoadMore", clear: "clearMotoFilters", lock: "motoExplorerContext", total: "motosTotal"
     }
   };
@@ -44,6 +45,7 @@
   const isA2 = v => Boolean(a2Kind(v));
 
   const SORT_GETTERS = {
+    favFirst: [v => (v.favorite ? 1 : 0), -1],
     powerDesc: [v => num(v.power), -1],
     weightAsc: [v => num(v.weight), 1],
     kgcvAsc: [v => num(v.kgcv), 1],
@@ -111,15 +113,16 @@
       fillOptions(el(c.fuel), counts(source, fuelGroup, x => { const i = order.indexOf(x); return i < 0 ? 99 : i; }), value(c.fuel), "Todos");
       const dOrder = ["Delantera", "Trasera", "Total"];
       fillOptions(el(c.drive), counts(source, driveGroup, x => { const i = dOrder.indexOf(x); return i < 0 ? 99 : i; }), value(c.drive), "Todas", x => x === "Total" ? "Total (4x4)" : x);
-      const favWrap = el(c.fav)?.closest("label");
-      if (favWrap) favWrap.classList.toggle("hidden", !vehicles.some(v => v.type === "car" && v.favorite));
     }
   }
 
-  function mediaMatches(v, filter) {
-    if (filter === "photo") return hasPhoto(v);
-    if (filter === "article") return hasArticle(v);
-    if (filter === "both") return hasPhoto(v) && hasArticle(v);
+  // Filtros rápidos (botones bajo el buscador). Se combinan entre sí: ★ + foto = favoritos con foto.
+  const QUICK_TESTS = { fav: v => Boolean(v.favorite), photo: hasPhoto, article: hasArticle };
+  const QUICK_LABELS = { fav: "★ Favoritos", photo: "Con foto", article: "Con artículo" };
+  function quickMatches(v, quick, skip) {
+    for (const [key, on] of Object.entries(quick)) {
+      if (on && key !== skip && !QUICK_TESTS[key](v)) return false;
+    }
     return true;
   }
 
@@ -140,17 +143,16 @@
     return normalize([v.name, v.brand, v.model, v.generation, v.version, v.yearText, ...extra].filter(Boolean).join(" "));
   }
 
-  function filtered(type) {
+  function filtered(type, ignoreQuick = false) {
     const c = cfg[type], state = explorerState[type];
     const terms = normalize(value(c.search)).split(/\s+/).filter(Boolean);
     const brand = value(c.brand);
     const minP = Number(value(c.minPower)) || 0, minY = Number(value(c.minYear)) || 0;
-    const media = value(c.media), sort = value(c.sort) || "name";
+    const sort = value(c.sort) || "name";
     const category = value(c.category), subcategory = value(c.subcategory);
     const a2 = type === "moto" ? value(c.a2) : "";
     const fuel = type === "car" ? value(c.fuel) : "";
     const drive = type === "car" ? value(c.drive) : "";
-    const fav = type === "car" ? value(c.fav) : "";
 
     const result = vehicles.filter(v => {
       if (v.type !== type) return false;
@@ -160,12 +162,11 @@
       if (subcategory && levelB(v) !== subcategory) return false;
       if (fuel && fuelGroup(v) !== fuel) return false;
       if (drive && driveGroup(v) !== drive) return false;
-      if (fav === "yes" && !v.favorite) return false;
       if (a2 === "yes" && !isA2(v)) return false;
       if (a2 === "factory" && a2Kind(v) !== "factory") return false;
       if (a2 === "limitable" && a2Kind(v) !== "limitable") return false;
       if (a2 === "no" && isA2(v)) return false;
-      if (!mediaMatches(v, media)) return false;
+      if (!ignoreQuick && !quickMatches(v, state.quick)) return false;
       if (terms.length) {
         const text = haystack(v);
         if (!terms.every(t => text.includes(t))) return false;
@@ -192,14 +193,10 @@
     if (type === "car") {
       if (value(c.fuel)) parts.push(value(c.fuel));
       if (value(c.drive)) parts.push(`Tracción ${value(c.drive).toLowerCase()}`);
-      if (value(c.fav) === "yes") parts.push("★ Favoritos");
     } else if (value(c.a2)) {
       parts.push(A2_LABELS[value(c.a2)]);
     }
-    const media = value(c.media);
-    if (media === "photo") parts.push("Con foto");
-    if (media === "article") parts.push("Con artículo");
-    if (media === "both") parts.push("Foto + artículo");
+    Object.entries(state.quick).forEach(([key, on]) => { if (on) parts.push(QUICK_LABELS[key]); });
     return parts.join(" · ");
   }
 
@@ -235,6 +232,7 @@
     const c = cfg[type], state = explorerState[type];
     if (resetVisible) state.visible = 48;
     syncClassification(type);
+    renderQuickChips(type);
     const result = filtered(type);
     const slice = result.slice(0, state.visible);
     el(c.count).textContent = result.length.toLocaleString("es-ES");
@@ -245,9 +243,36 @@
     bindExplorerCards(type);
   }
 
+  // Cada botón muestra cuántos resultados quedarían al activarlo (con el resto de filtros aplicados).
+  function renderQuickChips(type) {
+    const c = cfg[type], box = el(c.quick), state = explorerState[type];
+    if (!box) return;
+    const base = filtered(type, true);
+    const all = vehicles.filter(v => v.type === type);
+    box.querySelectorAll("[data-quick]").forEach(btn => {
+      const key = btn.dataset.quick;
+      // ★ solo aparece si la hoja tiene favoritos para ese tipo; foto y artículo siempre (aunque sea con 0).
+      const available = key !== "fav" || all.some(QUICK_TESTS[key]);
+      btn.classList.toggle("hidden", !available);
+      if (!available && state.quick[key]) state.quick[key] = false;
+      const n = base.filter(v => QUICK_TESTS[key](v) && quickMatches(v, state.quick, key)).length;
+      const on = Boolean(state.quick[key]);
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.classList.toggle("isEmpty", !on && n === 0);
+      const count = btn.querySelector("[data-quick-count]");
+      if (count) count.textContent = n.toLocaleString("es-ES");
+    });
+  }
+
+  function resetQuick(type) {
+    Object.keys(explorerState[type].quick).forEach(k => { explorerState[type].quick[k] = false; });
+  }
+
   function clearExplorer(type) {
     const c = cfg[type];
-    [c.search, c.brand, c.minPower, c.minYear, c.media, c.category, c.subcategory, c.a2, c.fuel, c.drive, c.fav].forEach(id => { if (el(id)) el(id).value = ""; });
+    [c.search, c.brand, c.minPower, c.minYear, c.category, c.subcategory, c.a2, c.fuel, c.drive].forEach(id => { if (el(id)) el(id).value = ""; });
+    resetQuick(type);
     if (el(c.sort)) el(c.sort).value = "name";
     explorerState[type].locked = null;
     renderExplorer(type, true);
@@ -261,7 +286,12 @@
       explorerState[type].locked = null;
       rerender();
     });
-    [c.minPower, c.minYear, c.media, c.sort, c.subcategory, c.a2, c.fuel, c.drive, c.fav].forEach(id => el(id)?.addEventListener("change", rerender));
+    [c.minPower, c.minYear, c.sort, c.subcategory, c.a2, c.fuel, c.drive].forEach(id => el(id)?.addEventListener("change", rerender));
+    el(c.quick)?.querySelectorAll("[data-quick]").forEach(btn => btn.addEventListener("click", () => {
+      const key = btn.dataset.quick;
+      explorerState[type].quick[key] = !explorerState[type].quick[key];
+      rerender();
+    }));
     el(c.category)?.addEventListener("change", () => { if (el(c.subcategory)) el(c.subcategory).value = ""; rerender(); });
     el(c.clear)?.addEventListener("click", () => clearExplorer(type));
     el(c.load)?.addEventListener("click", () => { explorerState[type].visible += 48; renderExplorer(type, false); });
@@ -285,7 +315,8 @@
       category: sameType ? (brandContext.category || "") : "",
       subcategory: sameType ? (brandContext.subcategory || "") : ""
     };
-    [c.search, c.minPower, c.minYear, c.media, c.category, c.subcategory, c.a2, c.fuel, c.drive, c.fav].forEach(id => { if (el(id)) el(id).value = ""; });
+    [c.search, c.minPower, c.minYear, c.category, c.subcategory, c.a2, c.fuel, c.drive].forEach(id => { if (el(id)) el(id).value = ""; });
+    resetQuick(type);
     el(c.brand).value = brand;
     syncClassification(type);
     if (sameType && brandContext.category) { el(c.category).value = brandContext.category; syncClassification(type); }
@@ -346,5 +377,5 @@
     setTimeout(() => clearInterval(timer), 15000);
   }
 
-  window.MotorpediaExplorers = { renderExplorer, clearExplorer, openExplorerGeneration, isA2, a2Kind };
+  window.MotorpediaExplorers = { renderExplorer, clearExplorer, openExplorerGeneration, isA2, a2Kind, state: explorerState };
 })();

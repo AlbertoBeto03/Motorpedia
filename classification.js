@@ -1,4 +1,4 @@
-/* Motorpedia V5.0 — clasificación informativa + filtros coherentes dentro de marcas
+/* Motorpedia V5.2 — clasificación informativa + filtros coherentes dentro de marcas
  * Coches: Segmento y Carrocería. Motos: Categoría, Subcategoría y carnet A2.
  */
 (() => {
@@ -228,13 +228,16 @@
     };
 
     $("#brandTimeline").innerHTML = renderBrandTimeline(h, timelineMode);
+    const favIds = new Set(filtered.filter(v => v.favorite).map(v => v.id));
+    const favCount = ids => ids.reduce((n, id) => n + (favIds.has(id) ? 1 : 0), 0);
+    const favBadge = n => n ? `<span class="genFav" title="${n} ${n === 1 ? "versión favorita" : "versiones favoritas"}">★ ${n}</span>` : "";
     $("#modelGrid").innerHTML = h.models.length ? h.models.map(m => `
       <article class="modelCard" id="model-${escapeAttr(slugifyDomId(m.name))}" data-model-card="${escapeAttr(m.name)}">
-        <div class="modelTop"><h3>${escapeHtml(m.name)}</h3><span>${m.count} ${m.count === 1 ? "versión" : "versiones"} · ${m.generations.length} ${m.generations.length === 1 ? "generación" : "generaciones"}</span></div>
+        <div class="modelTop"><h3>${escapeHtml(m.name)}${favBadge(favCount(m.generations.flatMap(g => g.vehicleIds)))}</h3><span>${m.count} ${m.count === 1 ? "versión" : "versiones"} · ${m.generations.length} ${m.generations.length === 1 ? "generación" : "generaciones"}</span></div>
         <div class="generations">${m.generations.map(g => `
           <button class="generationBtn" data-brand="${escapeAttr(h.brand)}" data-model="${escapeAttr(m.name)}" data-generation="${escapeAttr(g.rawName || g.name)}">
             <span class="generationLeft"><strong>${escapeHtml(g.name)}</strong><small>${escapeHtml(genYears(g))}</small></span>
-            <span class="generationRight"><span>${g.count} ${g.count === 1 ? "versión" : "versiones"}</span><b>→</b></span>
+            <span class="generationRight">${favBadge(favCount(g.vehicleIds))}<span>${g.count} ${g.count === 1 ? "versión" : "versiones"}</span><b>→</b></span>
           </button>`).join("")}</div>
       </article>`).join("") : `<div class="brandFilterEmpty">No hay vehículos que coincidan con los filtros de esta marca.</div>`;
     $$(".generationBtn").forEach(btn => btn.addEventListener("click", () => openGeneration(btn.dataset.brand, btn.dataset.model, btn.dataset.generation)));

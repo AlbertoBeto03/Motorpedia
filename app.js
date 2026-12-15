@@ -7,8 +7,8 @@ const num=v=>{if(typeof v==="number")return v; const m=String(v??"").replace(","
 const initials=name=>name.split(/\s+/).slice(0,2).map(x=>x[0]||"").join("");
 
 Promise.all([
- fetch("data/vehicles.json?v=5.1",{cache:"no-cache"}).then(r=>r.json()),
- fetch("data/stats.json?v=5.1",{cache:"no-cache"}).then(r=>r.json()),
+ fetch("data/vehicles.json?v=5.2",{cache:"no-cache"}).then(r=>r.json()),
+ fetch("data/stats.json?v=5.2",{cache:"no-cache"}).then(r=>r.json()),
  fetch("data/brandLogos.json?v=4").then(r=>r.json()),
  fetch("data/motoTaxonomy.json?v=4&t="+Date.now()).then(r=>r.json())
 ]).then(([v,s,l,t])=>{
@@ -1091,10 +1091,10 @@ function cardHtml(v){
  const w=v.weight==null?"—":`${formatNumber(v.weight,0,0)} kg`;
  const ratio=formatKgCv(v.kgcv);
  const y=v.yearText||(v.yearStart?String(v.yearStart):"");
- return `<article class="vehicleCard" data-id="${v.id}">
-  <div class="vehicleVisual openDetail">${vehicleCoverHtml(v)}${v.favorite?`<span class="cardFav" title="Favorito">★</span>`:""}</div>
+ return `<article class="vehicleCard ${v.favorite?"isFavorite":""}" data-id="${v.id}">
+  <div class="vehicleVisual openDetail">${vehicleCoverHtml(v)}${v.favorite?`<span class="cardFav" title="Favorito" aria-label="Favorito">★</span>`:""}</div>
   <div class="cardBody">
-   <div class="cardTop"><span class="cardType">${v.type==="car"?"COCHE":"MOTO"}</span><span class="year">${escapeHtml(y||"—")}</span></div>
+   <div class="cardTop"><span class="cardTypeWrap"><span class="cardType">${v.type==="car"?"COCHE":"MOTO"}</span>${v.favorite?`<span class="cardFavTag">★ Favorito</span>`:""}</span><span class="year">${escapeHtml(y||"—")}</span></div>
    <h3 class="openDetail">${escapeHtml(v.name)}</h3><div class="cardBrandLine">${logoUrl(v.brand)?logoHtml(v.brand,"cardBrandLogo"):""}<div class="brand">${escapeHtml(v.brand)}</div></div><div class="hierarchyCrumb">${escapeHtml(v.model||"")} · ${escapeHtml(displayGeneration(v))}</div>${mediaMetaHtml(v)}
    <div class="miniSpecs">
     <div><strong>${escapeHtml(p)}</strong><span>potencia</span></div>
