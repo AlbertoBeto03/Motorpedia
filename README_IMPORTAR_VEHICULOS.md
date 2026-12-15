@@ -1,4 +1,4 @@
-# Motorpedia V4.4 — Guía para importar nuevas fichas de vehículos
+# Motorpedia V5.0 — Guía para importar nuevas fichas de vehículos
 
 > Guía de uso para añadir coches y motos a Motorpedia sin tocar el código de la web.
 
@@ -6,23 +6,25 @@
 
 La fuente maestra de Motorpedia es el Excel ubicado en la raíz del repositorio.
 
-Desde V4.4 el archivo canónico es:
+Desde V5.0 la base maestra es el Google Sheet **Base_de_Datos**. Se descarga con *Archivo → Descargar → Microsoft Excel (.xlsx)* y se sube a la raíz del repo con el nombre:
 
-`Base_de_Datos.xlsm`
+`Base_de_Datos.xlsx`
 
 El importador mantiene compatibilidad con nombres antiguos, pero busca en este orden:
 
-1. `Base_de_Datos.xlsm`
-2. `Base_de_Datos.xlsx`
+1. `Base_de_Datos.xlsx`
+2. `Base_de_Datos.xlsm`
 3. `Base de Datos.xlsx`
 4. `Base de Datos.xlsm`
 
-**Recomendación:** mantener únicamente `Base_de_Datos.xlsm` en la raíz del repositorio para evitar cualquier ambigüedad.
+**Recomendación:** mantener únicamente `Base_de_Datos.xlsx` en la raíz del repositorio para evitar cualquier ambigüedad.
 
 El flujo normal es:
 
 ```text
-Editar Base_de_Datos.xlsm
+Editar el Google Sheet Base_de_Datos
+        ↓
+Descargarlo como Base_de_Datos.xlsx
         ↓
 Subir / hacer commit en GitHub
         ↓
@@ -429,7 +431,7 @@ El workflow se encuentra en:
 Se activa cuando cambia:
 
 ```text
-Base_de_Datos.xlsm
+Base_de_Datos.xlsx
 tools/import_excel.py
 assets/vehicles/**
 content/articles/**
@@ -571,7 +573,7 @@ Mantén **una única base de datos principal** en la raíz.
 Recomendación:
 
 ```text
-Base_de_Datos.xlsm
+Base_de_Datos.xlsx
 ```
 
 ---
@@ -589,7 +591,7 @@ Base_de_Datos.xlsm
 [ ] Rellenar Categoría/Subcategoría si corresponde
 [ ] Añadir especificaciones disponibles
 [ ] Guardar Excel
-[ ] Subir Base_de_Datos.xlsm
+[ ] Subir Base_de_Datos.xlsx
 [ ] Comprobar GitHub Actions
 [ ] Comprobar content-index.csv
 [ ] Añadir foto 1.webp

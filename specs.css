@@ -1,58 +1,100 @@
-/* Motorpedia V4.4 — ficha técnica completa */
-.specGroup .specRow{
-  align-items:flex-start;
+/* Motorpedia V5.0 — ficha técnica, cabecera ampliada y comparador */
+
+/* ---------- Bloques de la ficha ---------- */
+.specGroup[data-spec-group="identity"] .specGroupHead{box-shadow:inset 3px 0 0 #727b86}
+.specGroup[data-spec-group="drivetrain"] .specGroupHead{box-shadow:inset 3px 0 0 #c4573f}
+.specGroup[data-spec-group="wheels"] .specGroupHead{box-shadow:inset 3px 0 0 #59616c}
+.specGroup[data-spec-group="efficiency"] .specGroupHead{box-shadow:inset 3px 0 0 #4f8f78}
+.specGroup[data-spec-group="reliability"] .specGroupHead{box-shadow:inset 3px 0 0 #5fbf8f}
+.specGroup[data-spec-group="market"] .specGroupHead{box-shadow:inset 3px 0 0 #b28a57}
+.specGroup[data-spec-group="tests"] .specGroupHead{box-shadow:inset 3px 0 0 #74649c}
+
+.specGroups{grid-auto-flow:row dense}
+.fSpecGroup .specGroupHead{min-height:0}
+.fSpecRows{padding:2px 16px 8px}
+.specGroupWide .fSpecRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;align-items:start}
+
+.fSpecRow{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;min-height:41px;padding:11px 0;border-bottom:1px solid #20252c;font-size:12px}
+.fSpecRows>.fSpecRow:last-child{border-bottom:0}
+.fSpecKey{flex:0 0 42%;min-width:0;color:#858d97;line-height:1.4}
+.fSpecVal{flex:1 1 auto;min-width:0;text-align:right;color:#eef0f2;line-height:1.4;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.vMain{display:block;color:#f1f3f5;font-weight:550}
+.vSub{display:block;margin-top:2px;color:#7f8792;font-size:10.5px;font-weight:500}
+.vLines{display:flex;flex-direction:column;gap:7px}
+
+/* Campos compuestos (Diferencial, Chasis, Horquilla, Frenada…) */
+.fSpecRow.isRich{grid-column:1/-1;flex-direction:column;align-items:stretch;gap:9px}
+.fSpecRow.isRich .fSpecKey{flex:none;color:#9aa2ac;font-weight:650}
+.fSpecRow.isRich .fSpecVal{text-align:left}
+.richList{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.richItem{display:flex;flex-direction:column;gap:4px;min-width:0;padding:9px 11px;border:1px solid #262c34;border-radius:9px;background:#11151a}
+.richItem em{font-style:normal;color:#6f7781;font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.richItem b{color:#f1f3f5;font-size:12px;font-weight:600;line-height:1.35}
+.richItem small{color:#8a929c;font-size:10.5px;line-height:1.35}
+
+/* Nota de fiabilidad (buscocochefiable) */
+.bcfGauge{--tone:#5fbf8f;display:flex;flex-direction:column;gap:9px;max-width:520px;padding:14px 16px;border:1px solid #262c34;border-radius:11px;background:linear-gradient(145deg,#12161b,#0f1216)}
+.bcf-mid{--tone:#e0a458}.bcf-low{--tone:#ff674f}
+.bcfTop{display:flex;align-items:baseline;gap:6px}
+.bcfTop b{color:var(--tone);font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.bcfTop small{color:#8a929c;font-size:12px}
+.estTag{margin-left:auto;padding:3px 8px;border:1px dashed #4a525d;border-radius:999px;color:#b3bac3;font-size:9px;font-style:normal;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.bcfTrack{position:relative;height:8px;overflow:hidden;border-radius:999px;background:#222831}
+.bcfTrack span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--tone) 45%,#222831),var(--tone))}
+.bcfSource{color:#6f7781;font-size:10px}
+
+/* ---------- Cabecera de la ficha ---------- */
+.favBadge{display:inline-flex;margin-left:10px;padding:3px 8px;border:1px solid rgba(255,196,87,.4);border-radius:999px;background:rgba(255,196,87,.1);color:#ffc457;font-size:9px;letter-spacing:.08em;vertical-align:1px}
+.quickFacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin-top:18px}
+.quickFacts div{min-width:0;padding:10px 12px;border:1px solid #2c333c;border-radius:10px;background:rgba(9,11,14,.45)}
+.quickFacts span{display:block;color:#7f8792;font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.quickFacts strong{display:block;margin-top:4px;color:#f4f5f7;font-size:14px;line-height:1.25}
+.detailHeroV43 .quickFacts+.priceBand{margin-top:12px}
+
+.priceBandV5{flex-direction:column;align-items:stretch;gap:12px}
+.priceBandV5 .priceMain{display:flex;align-items:baseline;justify-content:space-between;gap:20px}
+.priceExtra{display:flex;flex-wrap:wrap;gap:8px 24px;padding-top:11px;border-top:1px solid #2c333c}
+.priceExtra div{display:flex;align-items:baseline;gap:9px}
+.priceExtra span{font-size:9px!important}
+.priceExtra b{color:#e8eaed;font-size:14px;font-variant-numeric:tabular-nums}
+
+.fichaUpdated{margin:22px 2px 0;color:#5f6771;font-size:11px;text-align:right}
+
+/* ---------- Tarjetas ---------- */
+.cardFav{position:absolute;z-index:2;top:10px;right:10px;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border:1px solid rgba(255,196,87,.45);border-radius:50%;background:rgba(8,10,13,.72);color:#ffc457;font-size:13px;line-height:1;backdrop-filter:blur(6px)}
+.vehicleGrid .explorerEmpty{grid-column:1/-1;margin:0}
+
+/* ---------- Filtros: el panel puede ser más alto que la pantalla ---------- */
+@media(min-width:701px){
+  .explorerFilters{max-height:calc(100vh - 110px);overflow:auto;padding-right:6px;scrollbar-width:thin}
 }
-.specGroup .specRow>span:first-child{
-  flex:0 0 38%;
-  min-width:0;
-}
-.specGroup .specRow>span:last-child{
-  flex:1 1 auto;
-  min-width:0;
-  max-width:62%;
-  white-space:normal;
-  overflow-wrap:anywhere;
-  line-height:1.45;
-}
-.specGroupWide .specGroupRows{
-  align-items:start;
-}
-.specGroup[data-spec-group="identity"] .specGroupHead{
-  box-shadow:inset 3px 0 0 #727b86;
-}
-.specGroup[data-spec-group="efficiency"] .specGroupHead{
-  box-shadow:inset 3px 0 0 #4f8f78;
-}
-.specGroup[data-spec-group="market"] .specGroupHead{
-  box-shadow:inset 3px 0 0 #b28a57;
-}
-.specGroup[data-spec-group="tests"] .specGroupHead{
-  box-shadow:inset 3px 0 0 #74649c;
-}
-.compareGroupRow td{
-  position:static!important;
-  padding:18px 14px 8px!important;
-  background:#0b0e12!important;
-  color:#ff674f!important;
-  font-size:10px!important;
-  font-weight:850;
-  letter-spacing:.12em;
-  text-transform:uppercase;
-  border-bottom:1px solid #353c45!important;
-}
-.compareTable td{
-  white-space:normal;
-  line-height:1.45;
-}
+
+/* ---------- Comparador ---------- */
+.compareGroupRow td{position:static!important;padding:18px 14px 8px!important;background:#0b0e12!important;color:#ff674f!important;font-size:10px!important;font-weight:850;letter-spacing:.12em;text-transform:uppercase;border-bottom:1px solid #353c45!important}
+.compareTable td{white-space:normal;line-height:1.45}
+.compareTableV5{table-layout:fixed}
+.compareTableV5 th:first-child{width:210px}
+.compareTableV5 th{vertical-align:bottom;font-size:14px;line-height:1.25}
+.compareTableV5 th small{display:block;margin-top:4px;color:#7f8792;font-size:11px;font-weight:500}
+.compareHeadType{display:block;margin-bottom:6px;color:#ff674f;font-size:9px;font-weight:850;letter-spacing:.14em}
+.compareTableV5 td{font-size:12.5px}
+.compareTableV5 td .vMain{font-weight:550}
+.compareTableV5 td.isBest{background:rgba(95,191,143,.07)}
+.compareTableV5 td.isBest .vMain{color:#7fd3a9;font-weight:750}
+.compareTableV5 td.isEmpty{color:#4e555e}
+.compareTableV5 .richList{grid-template-columns:1fr;gap:5px}
+.compareTableV5 .richItem{padding:6px 9px}
+.compareTableV5 .vLines{gap:5px}
+.compareLegend{display:flex;align-items:center;gap:8px;margin:14px 0 0;color:#7f8792;font-size:11px}
+.isBestDot{width:10px;height:10px;border-radius:3px;background:#7fd3a9}
+
 @media(max-width:760px){
-  .specGroup .specRow>span:first-child,
-  .specGroup .specRow>span:last-child{
-    flex-basis:auto;
-    max-width:none;
-  }
-  .specGroup .specRow{
-    flex-direction:column;
-    gap:5px;
-  }
-  .specGroup .specRow>span:last-child{text-align:left}
+  .specGroupWide .fSpecRows{display:block}
+  .fSpecRow{flex-direction:column;gap:5px}
+  .fSpecKey{flex:none}
+  .fSpecVal{text-align:left}
+  .quickFacts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .richList{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .priceBandV5 .priceMain{flex-direction:column;align-items:flex-start;gap:6px}
+  .priceBandV5 .priceMain strong{text-align:left}
 }

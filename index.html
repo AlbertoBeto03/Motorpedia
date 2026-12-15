@@ -6,10 +6,10 @@
   <meta name="description" content="Motorpedia — base de datos interactiva de coches y motos">
   <title>Motorpedia</title>
   <link rel="stylesheet" href="styles.css?v=4">
-  <link rel="stylesheet" href="classification.css?v=4.2">
+  <link rel="stylesheet" href="classification.css?v=5.0">
   <link rel="stylesheet" href="experience.css?v=4.2">
   <link rel="stylesheet" href="media.css?v=4.3">
-  <link rel="stylesheet" href="specs.css?v=4.4">
+  <link rel="stylesheet" href="specs.css?v=5.0">
 </head>
 <body>
 <header class="topbar">
@@ -50,7 +50,7 @@
           <span class="homeChoiceNumber">01</span>
           <span class="homeChoiceKicker">AUTOMÓVILES</span>
           <strong>Coches</strong>
-          <span class="homeChoiceDescription">Busca por marca, potencia, año, prestaciones y contenido disponible.</span>
+          <span class="homeChoiceDescription">Busca por marca, segmento, carrocería, combustible, tracción, potencia y año.</span>
           <span class="homeChoiceMeta" id="homeCarsMeta">Cargando fichas…</span>
           <span class="homeChoiceArrow">Explorar coches →</span>
         </button>
@@ -84,13 +84,13 @@
     <section class="homeFeatureStrip">
       <div><span>FOTOS</span><strong id="homePhotoCount">—</strong><small>fichas con imágenes locales</small></div>
       <div><span>ARTÍCULOS</span><strong id="homeArticleCount">—</strong><small>historias y contexto editorial</small></div>
-      <div><span>DATOS</span><strong>Excel → Web</strong><small>actualización automática desde GitHub</small></div>
+      <div><span>DATOS</span><strong id="homeUpdated">Google Sheets → Web</strong><small>última actualización de la base de datos</small></div>
     </section>
   </section>
 
   <section id="carsView" class="view explorerView explorerCars">
     <div class="explorerHero">
-      <div><p class="eyebrow">COCHES</p><h2>Explorador de automóviles</h2><p>Una búsqueda dedicada exclusivamente a coches, sin filtros específicos de motocicletas.</p></div>
+      <div><p class="eyebrow">COCHES</p><h2>Explorador de automóviles</h2><p>Filtra por segmento, carrocería, combustible y tracción, y ordena por prestaciones, fiabilidad o precio de ocasión.</p></div>
       <div class="explorerHeroStat"><strong id="carsTotal">—</strong><span>fichas de coches</span></div>
     </div>
     <div class="explorerToolbar">
@@ -101,10 +101,15 @@
       <aside class="filters explorerFilters">
         <div class="filterHead"><h2>Filtros de coches</h2><button id="clearCarFilters">Limpiar</button></div>
         <label>Marca<select id="carBrandFilter"><option value="">Todas</option></select></label>
+        <label>Segmento<select id="carSegmentFilter"><option value="">Todos</option></select></label>
+        <label>Carrocería<select id="carBodyFilter"><option value="">Todas</option></select></label>
+        <label>Combustible<select id="carFuelFilter"><option value="">Todos</option></select></label>
+        <label>Tracción<select id="carDriveFilter"><option value="">Todas</option></select></label>
         <label>Potencia mínima<input id="carMinPower" type="number" min="0" step="10" placeholder="CV"></label>
         <label>Año desde<input id="carMinYear" type="number" min="1800" max="2100" placeholder="1990"></label>
+        <label>Selección<select id="carFavFilter"><option value="">Todos los coches</option><option value="yes">★ Solo favoritos</option></select></label>
         <label>Contenido<select id="carMediaFilter"><option value="">Todo</option><option value="photo">Con foto</option><option value="article">Con artículo</option><option value="both">Foto + artículo</option></select></label>
-        <label>Ordenar<select id="carSort"><option value="name">Nombre A–Z</option><option value="yearDesc">Más recientes</option><option value="powerDesc">Más potentes</option><option value="weightAsc">Menor peso</option><option value="kgcvAsc">Mejor kg/CV</option></select></label>
+        <label>Ordenar<select id="carSort"><option value="name">Nombre A–Z</option><option value="yearDesc">Más recientes</option><option value="powerDesc">Más potentes</option><option value="zero100Asc">Más rápidos (0-100)</option><option value="weightAsc">Menor peso</option><option value="kgcvAsc">Mejor kg/CV</option><option value="bcfDesc">Más fiables</option><option value="priceAsc">Más baratos (ocasión)</option></select></label>
       </aside>
       <div class="results">
         <div class="resultHead"><div><strong id="carResultCount">0</strong> resultados</div><span id="carResultContext">Todos los coches</span></div>
@@ -129,11 +134,11 @@
         <label>Marca<select id="motoBrandFilter"><option value="">Todas</option></select></label>
         <label>Categoría<select id="motoCategoryFilter"><option value="">Todas</option></select></label>
         <label>Subcategoría<select id="motoSubcategoryFilter"><option value="">Todas</option></select></label>
-        <label>Carnet A2<select id="motoA2Filter"><option value="">Todas</option><option value="yes">Compatible A2</option><option value="no">No A2</option></select></label>
+        <label>Carnet A2<select id="motoA2Filter"><option value="">Todas</option><option value="yes">Aptas para A2</option><option value="factory">Diseñadas para A2</option><option value="limitable">Limitables a A2</option><option value="no">Sin A2</option></select></label>
         <label>Potencia mínima<input id="motoMinPower" type="number" min="0" step="5" placeholder="CV"></label>
         <label>Año desde<input id="motoMinYear" type="number" min="1800" max="2100" placeholder="2015"></label>
         <label>Contenido<select id="motoMediaFilter"><option value="">Todo</option><option value="photo">Con foto</option><option value="article">Con artículo</option><option value="both">Foto + artículo</option></select></label>
-        <label>Ordenar<select id="motoSort"><option value="name">Nombre A–Z</option><option value="yearDesc">Más recientes</option><option value="powerDesc">Más potentes</option><option value="weightAsc">Menor peso</option><option value="kgcvAsc">Mejor kg/CV</option></select></label>
+        <label>Ordenar<select id="motoSort"><option value="name">Nombre A–Z</option><option value="yearDesc">Más recientes</option><option value="powerDesc">Más potentes</option><option value="weightAsc">Menor peso</option><option value="kgcvAsc">Mejor kg/CV</option><option value="seatAsc">Asiento más bajo</option><option value="priceAsc">Más baratas (ocasión)</option></select></label>
       </aside>
       <div class="results">
         <div class="resultHead"><div><strong id="motoResultCount">0</strong> resultados</div><span id="motoResultContext">Todas las motos</span></div>
@@ -189,11 +194,11 @@
   <div id="dialogContent"></div>
 </dialog>
 
-<footer><span>MOTORPEDIA <small class="versionStamp">V4.4.4</small></span><span>Excel → Web · GitHub Pages</span></footer>
-<script src="app.js?v=4.4.4"></script>
-<script src="specs.js?v=4.4.4"></script>
-<script src="media.js?v=4.3"></script>
-<script src="classification.js?v=4.2"></script>
-<script src="experience.js?v=4.2"></script>
+<footer><span>MOTORPEDIA <small class="versionStamp">V5.0</small></span><span>Google Sheets → Web · GitHub Pages</span></footer>
+<script src="app.js?v=5.0"></script>
+<script src="specs.js?v=5.0"></script>
+<script src="media.js?v=5.0"></script>
+<script src="classification.js?v=5.0"></script>
+<script src="experience.js?v=5.0"></script>
 </body>
 </html>
