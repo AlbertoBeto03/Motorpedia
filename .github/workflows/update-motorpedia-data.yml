@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "Base_de_Datos.xlsx"
       - "Base_de_Datos.xlsm"
       - "tools/import_excel.py"
       - "assets/vehicles/**"

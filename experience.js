@@ -1,287 +1,350 @@
-/* Motorpedia V4.2 — portada y exploradores independientes de coches/motos */
+/* Motorpedia V5.0 — portada y exploradores independientes de coches/motos
+ * Coches: filtros de segmento, carrocería, combustible, tracción y favoritos.
+ * Motos: categoría, subcategoría y carnet A2 (de serie o limitable).
+ */
 (() => {
-  const explorerState={
-    car:{visible:48,locked:null},
-    moto:{visible:48,locked:null}
+  const explorerState = {
+    car: { visible: 48, locked: null },
+    moto: { visible: 48, locked: null }
   };
-  let initialized=false;
+  let initialized = false;
 
-  const cfg={
-    car:{
-      view:"cars",search:"carSearch",brand:"carBrandFilter",minPower:"carMinPower",minYear:"carMinYear",media:"carMediaFilter",sort:"carSort",
-      grid:"carGrid",count:"carResultCount",context:"carResultContext",load:"carLoadMore",clear:"clearCarFilters",lock:"carExplorerContext",total:"carsTotal"
+  const cfg = {
+    car: {
+      view: "cars", search: "carSearch", brand: "carBrandFilter",
+      category: "carSegmentFilter", subcategory: "carBodyFilter", fuel: "carFuelFilter", drive: "carDriveFilter", fav: "carFavFilter",
+      minPower: "carMinPower", minYear: "carMinYear", media: "carMediaFilter", sort: "carSort",
+      grid: "carGrid", count: "carResultCount", context: "carResultContext", load: "carLoadMore", clear: "clearCarFilters", lock: "carExplorerContext", total: "carsTotal"
     },
-    moto:{
-      view:"motos",search:"motoSearch",brand:"motoBrandFilter",category:"motoCategoryFilter",subcategory:"motoSubcategoryFilter",a2:"motoA2Filter",
-      minPower:"motoMinPower",minYear:"motoMinYear",media:"motoMediaFilter",sort:"motoSort",
-      grid:"motoGrid",count:"motoResultCount",context:"motoResultContext",load:"motoLoadMore",clear:"clearMotoFilters",lock:"motoExplorerContext",total:"motosTotal"
+    moto: {
+      view: "motos", search: "motoSearch", brand: "motoBrandFilter", category: "motoCategoryFilter", subcategory: "motoSubcategoryFilter", a2: "motoA2Filter",
+      minPower: "motoMinPower", minYear: "motoMinYear", media: "motoMediaFilter", sort: "motoSort",
+      grid: "motoGrid", count: "motoResultCount", context: "motoResultContext", load: "motoLoadMore", clear: "clearMotoFilters", lock: "motoExplorerContext", total: "motosTotal"
     }
   };
 
-  const el=id=>document.getElementById(id);
-  const value=id=>el(id)?.value||"";
-  const normalize=s=>String(s??"").trim().toLowerCase();
-  const hasPhoto=v=>Array.isArray(v?.media?.images)&&v.media.images.some(Boolean);
-  const hasArticle=v=>Boolean(v?.article);
-  const isA2=v=>{
-    const raw=normalize(v?.a2 ?? v?.specs?.A2);
-    if(!raw) return false;
-    return !["no","n","false","0","-","—","no apta","no apto"].includes(raw);
-  };
+  const el = id => id ? document.getElementById(id) : null;
+  const value = id => el(id)?.value || "";
+  const normalize = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
+  const S = () => window.MotorpediaSpecs || {};
+  const C = () => window.MotorpediaClassification || {};
+  const hasPhoto = v => Array.isArray(v?.media?.images) && v.media.images.some(Boolean);
+  const hasArticle = v => Boolean(v?.article);
+  const levelA = v => C().levelA ? C().levelA(v) : String(v?.category || "");
+  const levelB = v => C().levelB ? C().levelB(v) : String(v?.subcategory || "");
+  const fuelGroup = v => v?.fuel && S().fuelInfo ? S().fuelInfo(v.fuel).group : "";
+  const driveGroup = v => v?.drivetrain && S().driveInfo ? (S().driveInfo(v.drivetrain)?.group || "") : "";
 
-  function sortVehicles(arr,sort){
-    return arr.sort((a,b)=>{
-      if(sort==="powerDesc") return (num(b.power)??-1)-(num(a.power)??-1);
-      if(sort==="weightAsc") return (num(a.weight)??999999)-(num(b.weight)??999999);
-      if(sort==="kgcvAsc") return (num(a.kgcv)??999999)-(num(b.kgcv)??999999);
-      if(sort==="yearDesc") return (b.yearStart??-1)-(a.yearStart??-1);
-      return a.name.localeCompare(b.name,"es");
+  const a2Kind = v => {
+    const raw = normalize(v?.a2 ?? v?.specs?.A2);
+    if (raw === "factory") return "factory";
+    if (!raw || ["no", "n", "false", "0", "-", "—", "no apta", "no apto"].includes(raw)) return "";
+    return "limitable";
+  };
+  const isA2 = v => Boolean(a2Kind(v));
+
+  const SORT_GETTERS = {
+    powerDesc: [v => num(v.power), -1],
+    weightAsc: [v => num(v.weight), 1],
+    kgcvAsc: [v => num(v.kgcv), 1],
+    yearDesc: [v => v.yearStart, -1],
+    zero100Asc: [v => num(v.zero100 ?? v.specs?.["0-100 km/h"]), 1],
+    bcfDesc: [v => num(v.bcf), -1],
+    priceAsc: [v => num(v.price ?? v.specs?.["Precio mínimo"]), 1],
+    seatAsc: [v => num(v.specs?.["Altura asiento"]), 1]
+  };
+  function sortVehicles(arr, sort) {
+    const rule = SORT_GETTERS[sort];
+    return arr.sort((a, b) => {
+      if (rule) {
+        const [get, dir] = rule;
+        const x = get(a), y = get(b);
+        const xa = Number.isFinite(x), ya = Number.isFinite(y);
+        if (xa && ya && x !== y) return (x - y) * dir;
+        if (xa !== ya) return xa ? -1 : 1; // los que no tienen dato, al final
+      }
+      return a.name.localeCompare(b.name, "es", { numeric: true });
     });
   }
 
-  function fillOptions(select,rows,selected,allLabel){
-    if(!select) return "";
-    const values=new Set(rows.map(([v])=>v));
-    const keep=values.has(selected)?selected:"";
-    select.innerHTML=`<option value="">${escapeHtml(allLabel)}</option>`+rows.map(([v,n])=>`<option value="${escapeAttr(v)}">${escapeHtml(v)} (${n})</option>`).join("");
-    select.value=keep;
-    select.disabled=!rows.length;
+  function fillOptions(select, rows, selected, allLabel, labelFn = x => x) {
+    if (!select) return "";
+    const values = new Set(rows.map(([v]) => v));
+    const keep = values.has(selected) ? selected : "";
+    select.innerHTML = `<option value="">${escapeHtml(allLabel)}</option>` + rows.map(([v, n]) => `<option value="${escapeAttr(v)}">${escapeHtml(labelFn(v))} (${n})</option>`).join("");
+    select.value = keep;
+    select.disabled = !rows.length;
     return keep;
   }
 
-  function counts(source,key){
-    const map=new Map();
-    source.forEach(v=>{
-      const val=String(v?.[key]??"").trim();
-      if(val) map.set(val,(map.get(val)||0)+1);
+  function counts(source, getter, order) {
+    const map = new Map();
+    source.forEach(v => {
+      const val = String(getter(v) ?? "").trim();
+      if (val) map.set(val, (map.get(val) || 0) + 1);
     });
-    return [...map.entries()].sort((a,b)=>a[0].localeCompare(b[0],"es"));
+    const rows = [...map.entries()];
+    if (order) return rows.sort((a, b) => order(a[0]) - order(b[0]) || a[0].localeCompare(b[0], "es"));
+    return rows.sort((a, b) => a[0].localeCompare(b[0], "es"));
   }
 
-  function populateBrands(type){
-    const c=cfg[type],select=el(c.brand);
-    const old=select.value;
-    const rows=counts(vehicles.filter(v=>v.type===type),"brand");
-    fillOptions(select,rows,old,"Todas");
+  function populateBrands(type) {
+    const c = cfg[type], select = el(c.brand);
+    const old = select.value;
+    const rows = counts(vehicles.filter(v => v.type === type), v => v.brand);
+    fillOptions(select, rows, old, "Todas");
   }
 
-  function syncMotoClassification(){
-    const brand=value(cfg.moto.brand);
-    const catSel=el(cfg.moto.category),subSel=el(cfg.moto.subcategory);
-    const oldCat=catSel.value,oldSub=subSel.value;
-    const source=vehicles.filter(v=>v.type==="moto"&&(!brand||v.brand===brand));
-    const cat=fillOptions(catSel,counts(source,"category"),oldCat,"Todas");
-    const subSource=cat?source.filter(v=>String(v.category||"").trim()===cat):source;
-    fillOptions(subSel,counts(subSource,"subcategory"),oldSub,"Todas");
+  // Selects dependientes: el primer nivel depende de la marca; el segundo, también del primero.
+  function syncClassification(type) {
+    const c = cfg[type];
+    const brand = value(c.brand);
+    const source = vehicles.filter(v => v.type === type && (!brand || v.brand === brand));
+    const catSel = el(c.category), subSel = el(c.subcategory);
+    const isCar = type === "car";
+    const labelA = isCar ? (x => x) : (C().prettyCategory || (x => x));
+    const cat = fillOptions(catSel, counts(source, levelA, isCar && S().segmentOrder ? S().segmentOrder : null), catSel.value, "Todos", labelA);
+    const subSource = cat ? source.filter(v => levelA(v) === cat) : source;
+    fillOptions(subSel, counts(subSource, levelB), subSel.value, "Todas");
+    if (isCar) {
+      const order = S().fuelGroupOrder || [];
+      fillOptions(el(c.fuel), counts(source, fuelGroup, x => { const i = order.indexOf(x); return i < 0 ? 99 : i; }), value(c.fuel), "Todos");
+      const dOrder = ["Delantera", "Trasera", "Total"];
+      fillOptions(el(c.drive), counts(source, driveGroup, x => { const i = dOrder.indexOf(x); return i < 0 ? 99 : i; }), value(c.drive), "Todas", x => x === "Total" ? "Total (4x4)" : x);
+      const favWrap = el(c.fav)?.closest("label");
+      if (favWrap) favWrap.classList.toggle("hidden", !vehicles.some(v => v.type === "car" && v.favorite));
+    }
   }
 
-  function mediaMatches(v,filter){
-    if(filter==="photo") return hasPhoto(v);
-    if(filter==="article") return hasArticle(v);
-    if(filter==="both") return hasPhoto(v)&&hasArticle(v);
+  function mediaMatches(v, filter) {
+    if (filter === "photo") return hasPhoto(v);
+    if (filter === "article") return hasArticle(v);
+    if (filter === "both") return hasPhoto(v) && hasArticle(v);
     return true;
   }
 
-  function lockedMatches(v,locked){
-    if(!locked) return true;
-    if(locked.brand&&v.brand!==locked.brand) return false;
-    if(locked.model&&v.model!==locked.model) return false;
-    if(locked.generation&&String(v.generation)!==String(locked.generation)) return false;
-    if(locked.category&&String(v.category||"").trim()!==locked.category) return false;
-    if(locked.subcategory&&String(v.subcategory||"").trim()!==locked.subcategory) return false;
+  function lockedMatches(v, locked) {
+    if (!locked) return true;
+    if (locked.brand && v.brand !== locked.brand) return false;
+    if (locked.model && v.model !== locked.model) return false;
+    if (locked.generation && String(v.generation) !== String(locked.generation)) return false;
+    if (locked.category && levelA(v) !== locked.category) return false;
+    if (locked.subcategory && levelB(v) !== locked.subcategory) return false;
     return true;
   }
 
-  function filtered(type){
-    const c=cfg[type],state=explorerState[type];
-    const q=normalize(value(c.search)),brand=value(c.brand);
-    const minP=Number(value(c.minPower))||0,minY=Number(value(c.minYear))||0;
-    const media=value(c.media),sort=value(c.sort)||"name";
-    const category=type==="moto"?value(c.category):"";
-    const subcategory=type==="moto"?value(c.subcategory):"";
-    const a2=type==="moto"?value(c.a2):"";
+  function haystack(v) {
+    const extra = v.type === "car"
+      ? [levelA(v), v.segment, v.body, S().bodyLabel ? S().bodyLabel(v.body) : "", fuelGroup(v), driveGroup(v)]
+      : [v.category, v.subcategory, a2Kind(v) ? "A2" : ""];
+    return normalize([v.name, v.brand, v.model, v.generation, v.version, v.yearText, ...extra].filter(Boolean).join(" "));
+  }
 
-    const result=vehicles.filter(v=>{
-      if(v.type!==type) return false;
-      if(!lockedMatches(v,state.locked)) return false;
-      if(brand&&v.brand!==brand) return false;
-      if(category&&String(v.category||"").trim()!==category) return false;
-      if(subcategory&&String(v.subcategory||"").trim()!==subcategory) return false;
-      if(a2==="yes"&&!isA2(v)) return false;
-      if(a2==="no"&&isA2(v)) return false;
-      if(!mediaMatches(v,media)) return false;
-      if(q){
-        const haystack=normalize(`${v.name} ${v.brand} ${v.model||""} ${v.generation||""} ${v.version||""} ${v.category||""} ${v.subcategory||""}`);
-        if(!haystack.includes(q)) return false;
+  function filtered(type) {
+    const c = cfg[type], state = explorerState[type];
+    const terms = normalize(value(c.search)).split(/\s+/).filter(Boolean);
+    const brand = value(c.brand);
+    const minP = Number(value(c.minPower)) || 0, minY = Number(value(c.minYear)) || 0;
+    const media = value(c.media), sort = value(c.sort) || "name";
+    const category = value(c.category), subcategory = value(c.subcategory);
+    const a2 = type === "moto" ? value(c.a2) : "";
+    const fuel = type === "car" ? value(c.fuel) : "";
+    const drive = type === "car" ? value(c.drive) : "";
+    const fav = type === "car" ? value(c.fav) : "";
+
+    const result = vehicles.filter(v => {
+      if (v.type !== type) return false;
+      if (!lockedMatches(v, state.locked)) return false;
+      if (brand && v.brand !== brand) return false;
+      if (category && levelA(v) !== category) return false;
+      if (subcategory && levelB(v) !== subcategory) return false;
+      if (fuel && fuelGroup(v) !== fuel) return false;
+      if (drive && driveGroup(v) !== drive) return false;
+      if (fav === "yes" && !v.favorite) return false;
+      if (a2 === "yes" && !isA2(v)) return false;
+      if (a2 === "factory" && a2Kind(v) !== "factory") return false;
+      if (a2 === "limitable" && a2Kind(v) !== "limitable") return false;
+      if (a2 === "no" && isA2(v)) return false;
+      if (!mediaMatches(v, media)) return false;
+      if (terms.length) {
+        const text = haystack(v);
+        if (!terms.every(t => text.includes(t))) return false;
       }
-      const p=num(v.power); if(minP&&(p===null||p<minP)) return false;
-      if(minY&&(!v.yearEnd||v.yearEnd<minY)) return false;
+      const p = num(v.power); if (minP && (p === null || p < minP)) return false;
+      if (minY && (!v.yearEnd || v.yearEnd < minY)) return false;
       return true;
     });
-    return sortVehicles(result,sort);
+    return sortVehicles(result, sort);
   }
 
-  function contextText(type,count){
-    const c=cfg[type],state=explorerState[type];
-    const parts=[];
-    if(state.locked){
-      [state.locked.brand,state.locked.model,state.locked.generation].filter(Boolean).forEach(x=>parts.push(x));
-    }else{
-      parts.push(value(c.brand)||(type==="car"?"Todos los coches":"Todas las motos"));
+  const A2_LABELS = { yes: "Apta A2", factory: "Diseñada para A2", limitable: "Limitable a A2", no: "No A2" };
+  function contextText(type) {
+    const c = cfg[type], state = explorerState[type];
+    const parts = [];
+    if (state.locked) {
+      [state.locked.brand, state.locked.model, S().generationLabel ? S().generationLabel(state.locked.generation) : state.locked.generation].filter(Boolean).forEach(x => parts.push(x));
+    } else {
+      parts.push(value(c.brand) || (type === "car" ? "Todos los coches" : "Todas las motos"));
     }
-    if(type==="moto"){
-      const category=value(c.category),subcategory=value(c.subcategory),a2=value(c.a2);
-      if(category) parts.push(category);
-      if(subcategory) parts.push(subcategory);
-      if(a2==="yes") parts.push("A2");
-      if(a2==="no") parts.push("No A2");
+    const category = value(c.category), subcategory = value(c.subcategory);
+    if (category && !(state.locked && state.locked.category)) parts.push(type === "moto" && C().prettyCategory ? C().prettyCategory(category) : category);
+    if (subcategory) parts.push(subcategory);
+    if (type === "car") {
+      if (value(c.fuel)) parts.push(value(c.fuel));
+      if (value(c.drive)) parts.push(`Tracción ${value(c.drive).toLowerCase()}`);
+      if (value(c.fav) === "yes") parts.push("★ Favoritos");
+    } else if (value(c.a2)) {
+      parts.push(A2_LABELS[value(c.a2)]);
     }
-    const media=value(c.media);
-    if(media==="photo") parts.push("Con foto");
-    if(media==="article") parts.push("Con artículo");
-    if(media==="both") parts.push("Foto + artículo");
+    const media = value(c.media);
+    if (media === "photo") parts.push("Con foto");
+    if (media === "article") parts.push("Con artículo");
+    if (media === "both") parts.push("Foto + artículo");
     return parts.join(" · ");
   }
 
-  function renderLock(type){
-    const c=cfg[type],box=el(c.lock),locked=explorerState[type].locked;
-    if(!box) return;
-    if(!locked){box.classList.add("hidden");box.innerHTML="";return;}
-    const path=[locked.brand,locked.model,locked.generation].filter(Boolean).join(" › ");
-    box.innerHTML=`<div><span>VISTA DE GENERACIÓN</span><strong>${escapeHtml(path)}</strong></div><button type="button" data-clear-explorer-lock>Ver toda la sección</button>`;
+  function renderLock(type) {
+    const c = cfg[type], box = el(c.lock), locked = explorerState[type].locked;
+    if (!box) return;
+    if (!locked) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+    const gen = S().generationLabel ? S().generationLabel(locked.generation) : locked.generation;
+    const path = [locked.brand, locked.model, gen].filter(Boolean).join(" › ");
+    box.innerHTML = `<div><span>VISTA DE GENERACIÓN</span><strong>${escapeHtml(path)}</strong></div><button type="button" data-clear-explorer-lock>Ver toda la sección</button>`;
     box.classList.remove("hidden");
-    box.querySelector("[data-clear-explorer-lock]").addEventListener("click",()=>{
-      explorerState[type].locked=null;
-      renderExplorer(type,true);
+    box.querySelector("[data-clear-explorer-lock]").addEventListener("click", () => {
+      explorerState[type].locked = null;
+      renderExplorer(type, true);
     });
   }
 
-  function bindExplorerCards(type){
-    const c=cfg[type],scope=el(c.grid);
-    scope.querySelectorAll(".vehicleCard").forEach(card=>{
-      const id=card.dataset.id;
-      card.querySelectorAll(".openDetail,.detailBtn").forEach(btn=>btn.addEventListener("click",()=>openDetail(id)));
-      card.querySelector(".compareBtn")?.addEventListener("click",()=>{
+  function bindExplorerCards(type) {
+    const c = cfg[type], scope = el(c.grid);
+    scope.querySelectorAll(".vehicleCard").forEach(card => {
+      const id = card.dataset.id;
+      card.querySelectorAll(".openDetail,.detailBtn").forEach(btn => btn.addEventListener("click", () => openDetail(id)));
+      card.querySelector(".compareBtn")?.addEventListener("click", () => {
         toggleCompare(id);
-        renderExplorer(type,false);
+        renderExplorer(type, false);
       });
     });
     bindVehicleImages(scope);
     bindLogoFallbacks(scope);
   }
 
-  function renderExplorer(type,resetVisible=false){
-    const c=cfg[type],state=explorerState[type];
-    if(resetVisible) state.visible=48;
-    if(type==="moto") syncMotoClassification();
-    const result=filtered(type);
-    const slice=result.slice(0,state.visible);
-    el(c.count).textContent=result.length.toLocaleString("es-ES");
-    el(c.context).textContent=contextText(type,result.length);
-    el(c.grid).innerHTML=slice.map(cardHtml).join("");
-    el(c.load).style.display=state.visible<result.length?"block":"none";
+  function renderExplorer(type, resetVisible = false) {
+    const c = cfg[type], state = explorerState[type];
+    if (resetVisible) state.visible = 48;
+    syncClassification(type);
+    const result = filtered(type);
+    const slice = result.slice(0, state.visible);
+    el(c.count).textContent = result.length.toLocaleString("es-ES");
+    el(c.context).textContent = contextText(type);
+    el(c.grid).innerHTML = slice.length ? slice.map(cardHtml).join("") : `<div class="empty explorerEmpty">No hay ${type === "car" ? "coches" : "motos"} que coincidan con estos filtros.</div>`;
+    el(c.load).style.display = state.visible < result.length ? "block" : "none";
     renderLock(type);
     bindExplorerCards(type);
   }
 
-  function clearExplorer(type){
-    const c=cfg[type];
-    [c.search,c.brand,c.minPower,c.minYear,c.media].forEach(id=>{if(el(id))el(id).value="";});
-    if(el(c.sort)) el(c.sort).value="name";
-    if(type==="moto") [c.category,c.subcategory,c.a2].forEach(id=>{if(el(id))el(id).value="";});
-    explorerState[type].locked=null;
-    renderExplorer(type,true);
+  function clearExplorer(type) {
+    const c = cfg[type];
+    [c.search, c.brand, c.minPower, c.minYear, c.media, c.category, c.subcategory, c.a2, c.fuel, c.drive, c.fav].forEach(id => { if (el(id)) el(id).value = ""; });
+    if (el(c.sort)) el(c.sort).value = "name";
+    explorerState[type].locked = null;
+    renderExplorer(type, true);
   }
 
-  function bindExplorer(type){
-    const c=cfg[type];
-    const rerender=()=>renderExplorer(type,true);
-    el(c.search)?.addEventListener("input",rerender);
-    el(c.brand)?.addEventListener("change",()=>{
-      explorerState[type].locked=null;
-      if(type==="moto") syncMotoClassification();
+  function bindExplorer(type) {
+    const c = cfg[type];
+    const rerender = () => renderExplorer(type, true);
+    el(c.search)?.addEventListener("input", rerender);
+    el(c.brand)?.addEventListener("change", () => {
+      explorerState[type].locked = null;
       rerender();
     });
-    [c.minPower,c.minYear,c.media,c.sort].forEach(id=>el(id)?.addEventListener("change",rerender));
-    if(type==="moto"){
-      el(c.category)?.addEventListener("change",()=>{syncMotoClassification();rerender();});
-      el(c.subcategory)?.addEventListener("change",rerender);
-      el(c.a2)?.addEventListener("change",rerender);
-    }
-    el(c.clear)?.addEventListener("click",()=>clearExplorer(type));
-    el(c.load)?.addEventListener("click",()=>{explorerState[type].visible+=48;renderExplorer(type,false);});
+    [c.minPower, c.minYear, c.media, c.sort, c.subcategory, c.a2, c.fuel, c.drive, c.fav].forEach(id => el(id)?.addEventListener("change", rerender));
+    el(c.category)?.addEventListener("change", () => { if (el(c.subcategory)) el(c.subcategory).value = ""; rerender(); });
+    el(c.clear)?.addEventListener("click", () => clearExplorer(type));
+    el(c.load)?.addEventListener("click", () => { explorerState[type].visible += 48; renderExplorer(type, false); });
   }
 
-  function resetBrandsLanding(){
+  function resetBrandsLanding() {
     $("#brandBrowser")?.classList.add("hidden");
     $("#brandsLanding")?.classList.remove("hidden");
   }
 
-  function openExplorerGeneration(brand,model,generation){
-    const matches=vehicles.filter(v=>v.brand===brand&&v.model===model&&String(v.generation)===String(generation));
-    if(!matches.length) return false;
-    const brandContext=window.motorpediaBrandFilterContext||{};
-    let type=(brandContext.type==="car"||brandContext.type==="moto")?brandContext.type:matches[0].type;
-    if(!matches.some(v=>v.type===type)) type=matches[0].type;
-    const c=cfg[type];
-    explorerState[type].locked={
-      brand,model,generation,
-      category:type==="moto"?(brandContext.category||""):"",
-      subcategory:type==="moto"?(brandContext.subcategory||""):""
+  function openExplorerGeneration(brand, model, generation) {
+    const matches = vehicles.filter(v => v.brand === brand && v.model === model && String(v.generation) === String(generation));
+    if (!matches.length) return false;
+    const brandContext = window.motorpediaBrandFilterContext || {};
+    let type = (brandContext.type === "car" || brandContext.type === "moto") ? brandContext.type : matches[0].type;
+    if (!matches.some(v => v.type === type)) type = matches[0].type;
+    const c = cfg[type];
+    const sameType = brandContext.type === type;
+    explorerState[type].locked = {
+      brand, model, generation,
+      category: sameType ? (brandContext.category || "") : "",
+      subcategory: sameType ? (brandContext.subcategory || "") : ""
     };
-    el(c.brand).value=brand;
-    if(type==="moto"){
-      syncMotoClassification();
-      if(brandContext.category) el(c.category).value=brandContext.category;
-      syncMotoClassification();
-      if(brandContext.subcategory) el(c.subcategory).value=brandContext.subcategory;
-    }
+    [c.search, c.minPower, c.minYear, c.media, c.category, c.subcategory, c.a2, c.fuel, c.drive, c.fav].forEach(id => { if (el(id)) el(id).value = ""; });
+    el(c.brand).value = brand;
+    syncClassification(type);
+    if (sameType && brandContext.category) { el(c.category).value = brandContext.category; syncClassification(type); }
+    if (sameType && brandContext.subcategory) el(c.subcategory).value = brandContext.subcategory;
     showView(c.view);
-    renderExplorer(type,true);
+    renderExplorer(type, true);
     return true;
   }
 
-  const legacyOpenGeneration=openGeneration;
-  openGeneration=function(brand,model,generation){
-    if(!initialized||!openExplorerGeneration(brand,model,generation)) legacyOpenGeneration(brand,model,generation);
+  const legacyOpenGeneration = openGeneration;
+  openGeneration = function(brand, model, generation) {
+    if (!initialized || !openExplorerGeneration(brand, model, generation)) legacyOpenGeneration(brand, model, generation);
   };
 
-  function renderHomeStats(){
-    const cars=vehicles.filter(v=>v.type==="car"),motos=vehicles.filter(v=>v.type==="moto");
-    const carsPhotos=cars.filter(hasPhoto).length,motosPhotos=motos.filter(hasPhoto).length;
-    el("homeCarsMeta").textContent=`${cars.length.toLocaleString("es-ES")} fichas · ${carsPhotos.toLocaleString("es-ES")} con fotos`;
-    el("homeMotosMeta").textContent=`${motos.length.toLocaleString("es-ES")} fichas · ${motosPhotos.toLocaleString("es-ES")} con fotos`;
-    el("homeBrandsMeta").textContent=`${new Set(vehicles.map(v=>v.brand)).size.toLocaleString("es-ES")} fabricantes`;
-    el("homePhotoCount").textContent=vehicles.filter(hasPhoto).length.toLocaleString("es-ES");
-    el("homeArticleCount").textContent=vehicles.filter(hasArticle).length.toLocaleString("es-ES");
-    el("carsTotal").textContent=cars.length.toLocaleString("es-ES");
-    el("motosTotal").textContent=motos.length.toLocaleString("es-ES");
+  function renderHomeStats() {
+    const cars = vehicles.filter(v => v.type === "car"), motos = vehicles.filter(v => v.type === "moto");
+    const carsPhotos = cars.filter(hasPhoto).length, motosPhotos = motos.filter(hasPhoto).length;
+    const segments = new Set(cars.map(v => v.segment).filter(Boolean)).size;
+    const bodies = new Set(cars.map(v => S().bodyBase ? S().bodyBase(v.body) : v.body).filter(Boolean)).size;
+    const motoCats = new Set(motos.map(v => v.category).filter(Boolean)).size;
+    const motoSubs = new Set(motos.map(v => v.subcategory).filter(Boolean)).size;
+    el("homeCarsMeta").textContent = `${cars.length.toLocaleString("es-ES")} fichas · ${segments} segmentos · ${bodies} carrocerías · ${carsPhotos.toLocaleString("es-ES")} con fotos`;
+    el("homeMotosMeta").textContent = `${motos.length.toLocaleString("es-ES")} fichas · ${motoCats} categorías · ${motoSubs} subcategorías · ${motosPhotos.toLocaleString("es-ES")} con fotos`;
+    el("homeBrandsMeta").textContent = `${new Set(vehicles.map(v => v.brand)).size.toLocaleString("es-ES")} fabricantes`;
+    el("homePhotoCount").textContent = vehicles.filter(hasPhoto).length.toLocaleString("es-ES");
+    el("homeArticleCount").textContent = vehicles.filter(hasArticle).length.toLocaleString("es-ES");
+    el("carsTotal").textContent = cars.length.toLocaleString("es-ES");
+    el("motosTotal").textContent = motos.length.toLocaleString("es-ES");
+    const updated = el("homeUpdated");
+    if (updated && stats?.updated) {
+      const d = new Date(`${stats.updated}T12:00:00`);
+      updated.textContent = Number.isNaN(d.getTime()) ? stats.updated : d.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
+    }
   }
 
-  function init(){
-    if(initialized||!Array.isArray(vehicles)||!vehicles.length) return false;
-    initialized=true;
-    populateBrands("car");populateBrands("moto");syncMotoClassification();
-    bindExplorer("car");bindExplorer("moto");
-    renderHomeStats();renderExplorer("car",true);renderExplorer("moto",true);
+  function init() {
+    if (initialized || !Array.isArray(vehicles) || !vehicles.length) return false;
+    initialized = true;
+    populateBrands("car"); populateBrands("moto");
+    bindExplorer("car"); bindExplorer("moto");
+    renderHomeStats(); renderExplorer("car", true); renderExplorer("moto", true);
 
-    document.querySelectorAll("[data-home-target]").forEach(btn=>btn.addEventListener("click",()=>{
-      const target=btn.dataset.homeTarget;
-      if(target==="brands") resetBrandsLanding();
+    document.querySelectorAll("[data-home-target]").forEach(btn => btn.addEventListener("click", () => {
+      const target = btn.dataset.homeTarget;
+      if (target === "brands") resetBrandsLanding();
       showView(target);
     }));
-    document.querySelectorAll('.nav[data-view="cars"]').forEach(btn=>btn.addEventListener("click",()=>renderExplorer("car",false)));
-    document.querySelectorAll('.nav[data-view="motos"]').forEach(btn=>btn.addEventListener("click",()=>renderExplorer("moto",false)));
-    document.querySelectorAll('.nav[data-view="brands"]').forEach(btn=>btn.addEventListener("click",resetBrandsLanding));
-    $("#homeBtn")?.addEventListener("click",()=>showView("home"));
+    document.querySelectorAll('.nav[data-view="cars"]').forEach(btn => btn.addEventListener("click", () => renderExplorer("car", false)));
+    document.querySelectorAll('.nav[data-view="motos"]').forEach(btn => btn.addEventListener("click", () => renderExplorer("moto", false)));
+    document.querySelectorAll('.nav[data-view="brands"]').forEach(btn => btn.addEventListener("click", resetBrandsLanding));
+    $("#homeBtn")?.addEventListener("click", () => showView("home"));
     showView("home");
     return true;
   }
 
-  if(!init()){
-    const timer=setInterval(()=>{if(init())clearInterval(timer);},50);
-    setTimeout(()=>clearInterval(timer),15000);
+  if (!init()) {
+    const timer = setInterval(() => { if (init()) clearInterval(timer); }, 50);
+    setTimeout(() => clearInterval(timer), 15000);
   }
 
-  window.MotorpediaExplorers={renderExplorer,clearExplorer,openExplorerGeneration,isA2};
+  window.MotorpediaExplorers = { renderExplorer, clearExplorer, openExplorerGeneration, isA2, a2Kind };
 })();

@@ -20,3 +20,8 @@
 .hidden{display:none!important}
 @media(max-width:980px){.brandBrowseFilters{grid-template-columns:1fr 1fr}.brandBrowseIntro{grid-column:1/-1}.brandMotoClassification{grid-column:1/-1}}
 @media(max-width:600px){.brandBrowseFilters{grid-template-columns:1fr}.brandBrowseIntro,.brandMotoClassification{grid-column:auto}.brandMotoClassification{grid-template-columns:1fr}.brandVehicleTypeTabs{width:100%}.brandVehicleTypeTabs button{flex:1}}
+
+/* Motorpedia V5.0 — etiquetas de coche (segmento, carrocería, combustible) y A2 */
+.fuelTag{background:rgba(104,166,199,.12);border:1px solid rgba(104,166,199,.42);color:#8cc3df}
+.a2Tag{background:rgba(95,191,143,.12);border:1px solid rgba(95,191,143,.42);color:#7fd3a9}
+.brandMotoClassification label>span{display:block}

@@ -7,8 +7,8 @@ const num=v=>{if(typeof v==="number")return v; const m=String(v??"").replace(","
 const initials=name=>name.split(/\s+/).slice(0,2).map(x=>x[0]||"").join("");
 
 Promise.all([
- fetch("data/vehicles.json?v=4.4.4",{cache:"no-cache"}).then(r=>r.json()),
- fetch("data/stats.json?v=4.4.4",{cache:"no-cache"}).then(r=>r.json()),
+ fetch("data/vehicles.json?v=5.0",{cache:"no-cache"}).then(r=>r.json()),
+ fetch("data/stats.json?v=5.0",{cache:"no-cache"}).then(r=>r.json()),
  fetch("data/brandLogos.json?v=4").then(r=>r.json()),
  fetch("data/motoTaxonomy.json?v=4&t="+Date.now()).then(r=>r.json())
 ]).then(([v,s,l,t])=>{
@@ -27,6 +27,13 @@ Promise.all([
 });
 
 
+// V5: "-" en Generación = el modelo solo tiene una generación.
+function generationLabel(raw){
+ const s=String(raw??"").trim();
+ if(!s||s==="Sin especificar") return "Primera generación";
+ if(["-","–","—"].includes(s)) return "Generación única";
+ return s;
+}
 function ordinalGeneration(n){
  const num=Number(n);
  return Number.isFinite(num)?`${num}ª generación`:"Primera generación";
@@ -162,7 +169,7 @@ function buildHierarchyFromVehicles(){
        const yearStart=starts.length?Math.min(...starts):null;
        const yearEnd=ends.length?Math.max(...ends):null;
        genItems.push({
-         name:(!raw||raw==="Sin especificar")?"Primera generación":raw,
+         name:generationLabel(raw),
          rawName:raw,
          count:members.length,
          vehicleIds:members.map(v=>v.id),
@@ -180,7 +187,7 @@ function buildHierarchyFromVehicles(){
        generations:genItems
      });
    }
-   modelItems.sort((a,b)=>a.name.localeCompare(b.name,"es"));
+   modelItems.sort((a,b)=>a.name.localeCompare(b.name,"es",{numeric:true}));
    result.push({
      brand,
      count:modelItems.reduce((n,m)=>n+m.count,0),
@@ -1077,23 +1084,21 @@ function bindArticleLoader(scope=document){
 }
 
 function displayGeneration(v){
- const raw=String(v?.generation||"").trim();
- if(!raw || raw==="Sin especificar") return "Primera generación";
- return raw;
+ return generationLabel(v?.generation);
 }
 function cardHtml(v){
  const p=v.power==null?"—":`${formatNumber(v.power,0,1)} CV`;
  const w=v.weight==null?"—":`${formatNumber(v.weight,0,0)} kg`;
  const ratio=formatKgCv(v.kgcv);
- const y=v.yearText||fmt(v.yearStart);
+ const y=v.yearText||(v.yearStart?String(v.yearStart):"");
  return `<article class="vehicleCard" data-id="${v.id}">
-  <div class="vehicleVisual openDetail">${vehicleCoverHtml(v)}</div>
+  <div class="vehicleVisual openDetail">${vehicleCoverHtml(v)}${v.favorite?`<span class="cardFav" title="Favorito">★</span>`:""}</div>
   <div class="cardBody">
-   <div class="cardTop"><span class="cardType">${v.type==="car"?"COCHE":"MOTO"}</span><span class="year">${escapeHtml(y)}</span></div>
+   <div class="cardTop"><span class="cardType">${v.type==="car"?"COCHE":"MOTO"}</span><span class="year">${escapeHtml(y||"—")}</span></div>
    <h3 class="openDetail">${escapeHtml(v.name)}</h3><div class="cardBrandLine">${logoUrl(v.brand)?logoHtml(v.brand,"cardBrandLogo"):""}<div class="brand">${escapeHtml(v.brand)}</div></div><div class="hierarchyCrumb">${escapeHtml(v.model||"")} · ${escapeHtml(displayGeneration(v))}</div>${mediaMetaHtml(v)}
    <div class="miniSpecs">
     <div><strong>${escapeHtml(p)}</strong><span>potencia</span></div>
-    <div><strong>${escapeHtml(w)}</strong><span>peso</span></div>
+    <div><strong>${escapeHtml(w)}</strong><span>${v.type==="moto"?"peso en marcha":"peso DIN"}</span></div>
     <div><strong>${escapeHtml(ratio)}</strong><span>kg/CV</span></div>
    </div>
    ${cardPriceHtml(v)}

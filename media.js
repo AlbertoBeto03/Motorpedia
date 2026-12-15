@@ -1,4 +1,4 @@
-/* Motorpedia V4.3 — robust image rendering + detail hero carousel */
+/* Motorpedia V4.3 — robust image rendering + detail hero carousel (V5: cabecera de ficha ampliada) */
 (() => {
   const MEDIA_VERSION = "4.3";
 
@@ -185,33 +185,39 @@
 
   // V4.3 puts photo 1 directly inside the main identity/specification area.
   // Photo 2 is reached with one discreet arrow instead of a second full-width gallery.
+  // V5: datos rápidos, favorito, banda de precio completa y fecha de la ficha.
   openDetail = function(id) {
     const v = vehicles.find(x => x.id === id);
     if (!v) return;
+    window.__motorpediaDetailVehicle = v;
 
     const images = v43MediaImages(v);
+    const S = window.MotorpediaSpecs || {};
     const key = [
       ["Potencia", v.power],
       ["Par", v.torque],
-      ["Peso", v.weight],
+      [v.type === "moto" ? "Peso en marcha" : "Peso", v.weight],
       ["kg/CV", v.kgcv],
     ];
 
     const keyValue = (label, value) => {
-      if (label === "Potencia") return value == null ? "—" : `${formatNumber(value, 0, 1)} CV`;
-      if (label === "Par") return value == null ? "—" : `${formatNumber(value, 0, 1)} Nm`;
-      if (label === "Peso") return value == null ? "—" : `${formatNumber(value, 0, 0)} kg`;
+      if (value == null || value === "") return "—";
+      if (label === "Potencia") return `${formatNumber(value, 0, 1)} CV`;
+      if (label === "Par") return `${formatNumber(value, 0, 1)} Nm`;
+      if (label.startsWith("Peso")) return `${formatNumber(value, 0, 0)} kg`;
       return formatKgCv(value);
     };
 
     const specGroups = groupedDetailSpecs(v);
+    const crumb = [v.model || "", S.generationLabel ? S.generationLabel(v.generation) : displayGeneration(v), v.yearText || "Año sin especificar"]
+      .filter(Boolean).join(" · ");
 
     $("#dialogContent").innerHTML = `
       <div class="detailHero detailHeroV43 ${images.length ? "hasVehicleMedia" : "noVehicleMedia"}">
         <div class="detailHeroCopy">
-          <span class="badge">${v.type === "car" ? "COCHE" : "MOTO"} · ${escapeHtml(v.brand)}</span>
+          <span class="badge">${v.type === "car" ? "COCHE" : "MOTO"} · ${escapeHtml(v.brand)}${v.favorite ? `<span class="favBadge" title="Vehículo destacado">★ Favorito</span>` : ""}</span>
           <h2>${escapeHtml(v.name)}</h2>
-          <p>${escapeHtml(v.model || "")} · ${escapeHtml(displayGeneration(v))} · ${escapeHtml(v.yearText || "Año sin especificar")}</p>
+          <p>${escapeHtml(crumb)}</p>
           <div class="keySpecs">
             ${key.map(([label, value]) => `
               <div>
@@ -220,6 +226,7 @@
               </div>
             `).join("")}
           </div>
+          ${S.quickFactsHtml ? S.quickFactsHtml(v) : ""}
           ${priceRangeHtml(v)}
         </div>
 
@@ -238,14 +245,17 @@
             <span class="specSectionHint">${specGroups.length} bloques</span>
           </div>
           <div class="specGroups">
-            ${specGroups.map(specGroupHtml).join("")}
+            ${specGroups.map(group => specGroupHtml(group, v)).join("")}
           </div>
         </section>
+        ${S.updatedHtml ? S.updatedHtml(v) : ""}
       </div>`;
 
-    $("#vehicleDialog").showModal();
-    bindDetailMediaViewer($("#vehicleDialog"));
-    bindArticleLoader($("#vehicleDialog"));
+    const dialog = $("#vehicleDialog");
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+    bindDetailMediaViewer(dialog);
+    bindArticleLoader(dialog);
   };
 
   window.MotorpediaMedia = {

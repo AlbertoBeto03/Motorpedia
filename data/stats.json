@@ -1,12 +1,17 @@
 {
-  "total": 3081,
-  "cars": 2765,
-  "motos": 316,
-  "brands": 65,
+  "version": "5.0",
+  "source": "Base_de_Datos.xlsx",
+  "total": 4839,
+  "cars": 2912,
+  "motos": 1927,
+  "brands": 69,
+  "carSegments": 11,
+  "carBodies": 26,
   "categories": 7,
-  "subcategories": 27,
+  "subcategories": 37,
   "yearMin": 1951,
-  "yearMax": 2026,
+  "yearMax": 2027,
   "withPhotos": 20,
-  "withArticles": 4
+  "withArticles": 4,
+  "updated": "2026-12-15"
 }
