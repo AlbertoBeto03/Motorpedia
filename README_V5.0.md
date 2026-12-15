@@ -26,3 +26,9 @@ Adaptación de la web a la base de datos con las columnas nuevas (diciembre de 2
 - Motos: filtro A2 con «Diseñadas para A2» (subcategoría A2) y «Limitables a A2» (X en la columna A2); orden «Asiento más bajo».
 - Marcas: en coches, los filtros de la gama pasan a ser Segmento y Carrocería.
 - Comparador: mismos bloques que la ficha y el mejor valor de cada fila en verde.
+
+## V5.1
+
+- El valor de mercado (intervalo de ocasión) es el único precio destacado. El precio original (coches) o de nueva (motos) pasa a ser un dato secundario, en pequeño, tanto en la tarjeta como en la cabecera de la ficha.
+- Las alturas de asiento con rango (asiento regulable, p. ej. `770-800`) se muestran como «770 – 800 mm · Regulable».
+- Base de datos actualizada tras corregir en el Sheet: versiones del Audi A6 convertidas en fecha, años del 911 Turbo Cabrio (996), 8 celdas de dimensiones de coches mal escritas y 51 alturas de asiento de motos que tenían dimensiones completas.

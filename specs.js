@@ -417,6 +417,8 @@
     if (PRICE_KEYS.has(key)) return simple(formatCurrency(value));
     if (UNITS[key]) {
       const [u, dec] = UNITS[key];
+      const range = norm(value).match(/^(\d+(?:[.,]\d+)?)\s*[-–]\s*(\d+(?:[.,]\d+)?)$/);
+      if (range && u) return simple(`${formatNumber(range[1], 0, dec)} – ${formatNumber(range[2], 0, dec)} ${u}`, key === "Altura asiento" ? "Regulable" : "");
       if (numericValue(value) === null) return simple(norm(value));
       return simple(unit(value, u, dec));
     }
@@ -563,29 +565,40 @@
   };
 
   // ───────────────────────── Precio ─────────────────────────
-  priceBandParts = function(v) {
+  // El valor de mercado (intervalo de ocasión) es el dato principal. El precio original
+  // (coches) o de nueva (motos) es secundario: nunca ocupa el bloque grande.
+  function priceInfo(v) {
     const range = priceRangeText(v);
     const original = v?.specs?.["Precio original"] ?? v?.specs?.["Precio original España"];
     const newPrice = v?.specs?.["Precio nueva"];
     const extra = [];
     if (numericValue(original) !== null) extra.push({ label: "Precio original", text: formatCurrency(original) });
     if (numericValue(newPrice) !== null) extra.push({ label: "Precio de nueva", text: formatCurrency(newPrice) });
-    if (range) return { label: "Valor de mercado", short: "Valor", text: range, extra };
-    if (extra.length) return { label: extra[0].label, short: extra[0].label, text: extra[0].text, extra: extra.slice(1) };
+    return { range, extra };
+  }
+  priceBandParts = function(v) {
+    const { range, extra } = priceInfo(v);
+    if (range) return { label: "Valor de mercado", short: "Valor", text: range, extra, primary: true };
+    if (extra.length) return { label: extra[0].label, short: extra[0].label, text: extra[0].text, extra: extra.slice(1), primary: false };
     return null;
   };
+  const secondaryHtml = (items, cls) => items.length
+    ? `<div class="${cls}">${items.map(x => `<span><em>${esc(x.label)}</em><b>${esc(x.text)}</b></span>`).join("")}</div>`
+    : "";
   priceRangeHtml = function(v) {
-    const part = priceBandParts(v);
-    if (!part) return "";
-    return `<div class="priceBand priceBandV5">
-      <div class="priceMain"><span>${esc(part.label)}</span><strong>${esc(part.text)}</strong></div>
-      ${part.extra?.length ? `<div class="priceExtra">${part.extra.map(x => `<div><span>${esc(x.label)}</span><b>${esc(x.text)}</b></div>`).join("")}</div>` : ""}
-    </div>`;
+    const { range, extra } = priceInfo(v);
+    if (range) {
+      return `<div class="priceBand priceBandV5">
+        <div class="priceMain"><span>Valor de mercado</span><strong>${esc(range)}</strong></div>
+        ${secondaryHtml(extra, "priceExtra")}
+      </div>`;
+    }
+    return secondaryHtml(extra, "priceSecondary");
   };
   cardPriceHtml = function(v) {
-    const part = priceBandParts(v);
-    if (!part) return "";
-    return `<div class="cardPrice"><span>${esc(part.short || part.label)}</span><strong>${esc(part.text)}</strong></div>`;
+    const { range, extra } = priceInfo(v);
+    if (range) return `<div class="cardPrice"><span>Valor</span><strong>${esc(range)}</strong></div>`;
+    return secondaryHtml(extra.slice(0, 1), "cardPriceSecondary");
   };
 
   // ───────────────────────── Datos rápidos de la cabecera ─────────────────────────
@@ -605,6 +618,7 @@
       if (numericValue(s["Cilindrada"]) !== null) push("Cilindrada", unit(s["Cilindrada"], "cc"));
       if (has(s["Cilindros"])) push("Motor", motoCylinders(s["Cilindros"]).main);
       if (numericValue(s["Altura asiento"]) !== null) push("Altura asiento", unit(s["Altura asiento"], "mm"));
+      else if (/^\d+\s*[-–]\s*\d+$/.test(norm(s["Altura asiento"]))) push("Altura asiento", `${norm(s["Altura asiento"]).replace(/\s*[-–]\s*/, "–")} mm`);
       if (numericValue(s["Consumo"]) !== null) push("Consumo", unit(s["Consumo"], "L/100", 2));
       const a2 = a2Info(v);
       if (a2) push("Carnet", a2.short);
@@ -670,7 +684,7 @@
   };
 
   window.MotorpediaSpecs = {
-    version: "5.0", groups: GROUPS,
+    version: "5.1", groups: GROUPS,
     segmentInfo, segmentLabel, segmentOrder, bodyBase, bodyLabel, bodyParts,
     fuelInfo, fuelGroupOrder: FUEL_GROUP_ORDER, driveInfo, a2Info, bcfInfo,
     generationLabel, productionText, quickFactsHtml, updatedHtml, renderValue, detailEntries, labelFor
