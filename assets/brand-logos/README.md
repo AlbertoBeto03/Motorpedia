@@ -70,3 +70,15 @@ assets/
     ├── ford.svg
     └── ...
 ```
+
+## Tema del logo (fondo oscuro)
+En `data/brandLogos.json`, la clave debe ser el nombre de la marca tal como aparece en la base de datos (si no coincide exactamente, Motorpedia la busca ignorando tildes y mayúsculas). La propiedad `theme` admite:
+- `normal`: el logo tal cual (por defecto).
+- `invert`: lo pinta entero en blanco. Para logos negros o muy oscuros (MINI, Citroën, SEAT, Volkswagen…).
+- `light-bg`: lo pone sobre una placa clara. Para logos con detalles oscuros que deben conservar su color (Indian, Jeep, Yamaha…).
+
+## Origen de los logos añadidos en V5.3
+- `harley-davidson.svg`: Wikimedia Commons, «File:Harley Davidson orange logo.svg» (dominio público), sin el marco exterior.
+- `indian.svg`: Wikimedia Commons, «File:Indian Motorcycle logo.svg» (dominio público).
+- `kove.png`: web oficial kovemoto.com.
+- `mitt.svg`: web oficial mittmotors.com.

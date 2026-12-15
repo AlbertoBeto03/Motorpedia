@@ -47,10 +47,6 @@
     "file": "assets/brand-logos/BMW.png",
     "slug": "bmw"
   },
-  "BWM": {
-    "file": null,
-    "slug": "bwm"
-  },
   "BYD": {
     "file": "assets/brand-logos/BYD.png",
     "slug": "byd"
@@ -68,7 +64,7 @@
     "slug": "chrysler",
     "theme": "invert"
   },
-  "Citroen": {
+  "Citroën": {
     "file": null,
     "slug": "citroen",
     "theme": "invert"
@@ -78,9 +74,9 @@
     "slug": "cupra",
     "theme": "invert"
   },
-  "DeTomaso": {
-    "file": null,
-    "slug": "detomaso"
+  "De Tomaso": {
+    "file": "assets/brand-logos/detomaso.png",
+    "slug": "de-tomaso"
   },
   "Dodge": {
     "file": null,
@@ -102,6 +98,10 @@
     "file": null,
     "slug": "ford"
   },
+  "Harley-Davidson": {
+    "file": "assets/brand-logos/harley-davidson.svg",
+    "slug": "harley-davidson"
+  },
   "Honda": {
     "file": null,
     "slug": "honda",
@@ -114,6 +114,11 @@
   "Hyundai": {
     "file": null,
     "slug": "hyundai"
+  },
+  "Indian": {
+    "file": "assets/brand-logos/indian.svg",
+    "slug": "indian",
+    "theme": "light-bg"
   },
   "Jaguar": {
     "file": null,
@@ -129,6 +134,10 @@
     "slug": "kawasaki",
     "theme": "invert"
   },
+  "Kove": {
+    "file": "assets/brand-logos/kove.png",
+    "slug": "kove"
+  },
   "KTM": {
     "file": null,
     "slug": "ktm"
@@ -137,10 +146,6 @@
     "file": null,
     "slug": "land-rover",
     "theme": "invert"
-  },
-  "Lexis": {
-    "file": null,
-    "slug": "lexis"
   },
   "Lexus": {
     "file": null,
@@ -156,20 +161,20 @@
     "slug": "mazda",
     "theme": "invert"
   },
-  "MB": {
-    "file": null,
-    "slug": "mb"
-  },
   "McLaren": {
     "file": null,
     "slug": "mclaren",
     "theme": "invert"
   },
+  "Mercedes-Benz": {
+    "file": "assets/brand-logos/mb.png",
+    "slug": "mercedes-benz"
+  },
   "MG": {
     "file": null,
     "slug": "mg"
   },
-  "Mini": {
+  "MINI": {
     "file": null,
     "slug": "mini",
     "theme": "invert"
@@ -177,6 +182,10 @@
   "Mitsubishi": {
     "file": null,
     "slug": "mitsubishi"
+  },
+  "MITT": {
+    "file": "assets/brand-logos/mitt.svg",
+    "slug": "mitt"
   },
   "Mondial": {
     "file": null,
@@ -237,7 +246,7 @@
     "slug": "renault",
     "theme": "invert"
   },
-  "Ruf": {
+  "RUF": {
     "file": null,
     "slug": "ruf"
   },
@@ -245,12 +254,12 @@
     "file": null,
     "slug": "saab"
   },
-  "Seat": {
+  "SEAT": {
     "file": null,
     "slug": "seat",
     "theme": "invert"
   },
-  "Skoda": {
+  "Škoda": {
     "file": null,
     "slug": "skoda"
   },
@@ -278,14 +287,15 @@
     "file": null,
     "slug": "voge"
   },
+  "Volkswagen": {
+    "file": "assets/brand-logos/vw.png",
+    "slug": "volkswagen",
+    "theme": "invert"
+  },
   "Volvo": {
     "file": null,
     "slug": "volvo",
     "theme": "invert"
-  },
-  "VW": {
-    "file": null,
-    "slug": "vw"
   },
   "Yamaha": {
     "file": null,

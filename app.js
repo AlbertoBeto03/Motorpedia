@@ -9,7 +9,7 @@ const initials=name=>name.split(/\s+/).slice(0,2).map(x=>x[0]||"").join("");
 Promise.all([
  fetch("data/vehicles.json?v=5.2",{cache:"no-cache"}).then(r=>r.json()),
  fetch("data/stats.json?v=5.2",{cache:"no-cache"}).then(r=>r.json()),
- fetch("data/brandLogos.json?v=4").then(r=>r.json()),
+ fetch("data/brandLogos.json?v=5.3").then(r=>r.json()),
  fetch("data/motoTaxonomy.json?v=4&t="+Date.now()).then(r=>r.json())
 ]).then(([v,s,l,t])=>{
  vehicles=v; stats=s; brandLogos=l; motoTaxonomy=t;
@@ -207,8 +207,15 @@ function brandSlug(brand){
  return String(brand||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
    .toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
 }
+// Config del logo: nombre exacto o, si no, nombre normalizado (Citroën = Citroen, MINI = Mini…)
+function logoConfig(brand){
+ if(brandLogos?.[brand]) return brandLogos[brand];
+ const key=brandSlug(brand);
+ const hit=Object.keys(brandLogos||{}).find(k=>brandSlug(k)===key);
+ return hit?brandLogos[hit]:{};
+}
 function logoSources(brand){
- const cfg=brandLogos?.[brand]||{};
+ const cfg=logoConfig(brand);
  const slug=cfg.slug||brandSlug(brand);
  const base="assets/brand-logos/";
  const exact=encodeURIComponent(brand);
@@ -220,7 +227,7 @@ function logoSources(brand){
 }
 function logoUrl(brand){ return logoSources(brand)[0]||null; }
 function logoTheme(brand){
- const theme=String(brandLogos?.[brand]?.theme||"normal").toLowerCase();
+ const theme=String(logoConfig(brand).theme||"normal").toLowerCase();
  return ["normal","invert","light-bg"].includes(theme)?theme:"normal";
 }
 function logoHtml(brand,cls="brandLogo"){
