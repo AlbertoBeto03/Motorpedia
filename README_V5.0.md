@@ -39,3 +39,10 @@ Adaptación de la web a la base de datos con las columnas nuevas (diciembre de 2
 - Los coches con ⭐ en la hoja llevan la etiqueta «★ Favorito» en la tarjeta, un borde dorado y la estrella sobre la foto. También salen marcados en el comparador y en la página de cada marca (★ con el número de versiones favoritas por modelo y generación).
 - Nueva ordenación «Favoritos primero».
 - El botón ★ de motos solo aparece si la hoja Motos tiene alguna moto marcada con ⭐.
+
+## V5.3
+
+- Logos nuevos: Harley-Davidson y Indian (Wikimedia Commons, dominio público), Kove y MITT (webs oficiales de cada marca).
+- Mercedes-Benz, Volkswagen y De Tomaso ya tenían logo en el repo pero no se encontraba por el nombre de la marca; ahora se muestran.
+- MINI, Citroën, SEAT y Volkswagen (negro o azul oscuro sobre fondo negro) se pintan en blanco. Se ha limpiado un halo casi transparente de `citroen.png` y `seat.png` que se veía como un recuadro al pasarlos a blanco.
+- `data/brandLogos.json` usa ya los nombres exactos de la base de datos (Citroën, MINI, SEAT, Škoda, RUF…). Además, si una marca no coincide exactamente, se busca ignorando tildes y mayúsculas.
