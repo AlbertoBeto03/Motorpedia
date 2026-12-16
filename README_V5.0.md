@@ -46,3 +46,12 @@ Adaptación de la web a la base de datos con las columnas nuevas (diciembre de 2
 - Mercedes-Benz, Volkswagen y De Tomaso ya tenían logo en el repo pero no se encontraba por el nombre de la marca; ahora se muestran.
 - MINI, Citroën, SEAT y Volkswagen (negro o azul oscuro sobre fondo negro) se pintan en blanco. Se ha limpiado un halo casi transparente de `citroen.png` y `seat.png` que se veía como un recuadro al pasarlos a blanco.
 - `data/brandLogos.json` usa ya los nombres exactos de la base de datos (Citroën, MINI, SEAT, Škoda, RUF…). Además, si una marca no coincide exactamente, se busca ignorando tildes y mayúsculas.
+
+## V5.4
+
+- Fotos de coches: se retiran las 7 fotos de coches anteriores (las de motos se mantienen) y se añaden 154 fotos nuevas que cubren 126 de los 135 coches favoritos (⭐).
+- Todas proceden de **Wikimedia Commons** con licencia libre; se han elegido contrastando varias fotos por modelo (coche entero, sin gente ni otros coches delante) y se han recortado y pasado a WebP (máx. 1920 px de ancho).
+- Las fotos se comparten por generación o versión con la columna `ID Fotos` del Excel (p. ej. `car-Mazda-3-Gen 1`, `car-BMW-Serie 1-E87N`).
+- Créditos: `data/photoCredits.json` (lo lee la web) y `assets/vehicles/CREDITOS.md` (listado completo). La ficha muestra autor, licencia y enlace al original sobre cada foto.
+- Visor de la ficha: la foto se ve entera (sin recortar) sobre un fondo desenfocado de la propia foto.
+- Los favoritos sin foto, o con una sola, quedan anotados en la columna `Pendiente` («Foto: …»).

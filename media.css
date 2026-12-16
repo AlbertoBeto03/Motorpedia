@@ -193,3 +193,39 @@
     height:32px;
   }
 }
+
+/* V5.4 — la foto se ve entera: fondo difuminado con la propia foto y crédito de la imagen */
+.detailHeroSlide{object-fit:contain}
+.detailHeroBackdrop{
+  position:absolute;
+  inset:-8%;
+  width:116%;
+  height:116%;
+  display:block;
+  object-fit:cover;
+  filter:blur(28px) brightness(.42) saturate(1.15);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .3s ease;
+}
+.detailHeroBackdrop.is-active{opacity:1}
+.detailMediaCredit{
+  position:absolute;
+  left:10px;
+  bottom:9px;
+  max-width:calc(100% - 90px);
+  padding:3px 7px;
+  border-radius:6px;
+  background:rgba(8,10,13,.62);
+  color:#aab1ba;
+  font-size:9.5px;
+  line-height:1.35;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  backdrop-filter:blur(4px);
+  z-index:2;
+}
+.detailMediaCredit a{color:#d5dae0;text-decoration:none;border-bottom:1px solid rgba(213,218,224,.35)}
+.detailMediaCredit a:hover{color:#fff;border-bottom-color:#fff}
+.detailMediaCredit[hidden]{display:none}

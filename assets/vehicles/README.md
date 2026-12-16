@@ -20,6 +20,8 @@ assets/vehicles/<marca>/<ID>/2.webp
 
 La estructura ordenada tiene prioridad si existen ambas.
 
+Las fotos de Wikimedia Commons necesitan crédito: añade el autor y la licencia de cada foto nueva en `data/photoCredits.json` (lo muestra la ficha) y en `CREDITOS.md`.
+
 Consulta la guía completa de la raíz:
 
 `README_FOTOS_VEHICULOS.md`

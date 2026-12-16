@@ -1,6 +1,41 @@
-/* Motorpedia V4.3 — robust image rendering + detail hero carousel (V5: cabecera de ficha ampliada) */
+/* Motorpedia V4.3 — robust image rendering + detail hero carousel (V5: cabecera de ficha ampliada)
+   V5.4: la foto se ve entera (fondo difuminado de la propia foto) y lleva su crédito (autor y licencia). */
 (() => {
-  const MEDIA_VERSION = "4.3";
+  const MEDIA_VERSION = "5.4";
+
+  // Créditos de las fotos (Wikimedia Commons, etc.): data/photoCredits.json, clave = ruta de la foto.
+  let photoCredits = {};
+  fetch("data/photoCredits.json?v=5.4")
+    .then(r => (r.ok ? r.json() : {}))
+    .then(j => { photoCredits = j || {}; refreshCredits(); })
+    .catch(() => {});
+
+  function creditFor(path) {
+    const raw = String(path || "").replace(/^\.?\//, "");
+    try { return photoCredits[raw] || photoCredits[decodeURIComponent(raw)] || null; } catch (e) { return photoCredits[raw] || null; }
+  }
+
+  function creditHtml(c) {
+    if (!c) return "";
+    const lic = c.licenseUrl
+      ? `<a href="${escapeAttr(c.licenseUrl)}" target="_blank" rel="noopener">${escapeHtml(c.license || "")}</a>`
+      : escapeHtml(c.license || "");
+    const src = c.source
+      ? `<a href="${escapeAttr(c.source)}" target="_blank" rel="noopener">${escapeHtml(c.site || "Fuente")}</a>`
+      : escapeHtml(c.site || "");
+    return `Foto: ${escapeHtml(c.author || "Desconocido")}${lic ? ` · ${lic}` : ""}${src ? ` · ${src}` : ""}`;
+  }
+
+  function refreshCredits(scope = document) {
+    scope.querySelectorAll("[data-detail-media]").forEach(viewer => {
+      const active = viewer.querySelector("[data-detail-slide].is-active");
+      const el = viewer.querySelector("[data-detail-credit]");
+      if (!el) return;
+      const html = active ? creditHtml(creditFor(active.dataset.mediaPath)) : "";
+      el.innerHTML = html;
+      el.hidden = !html;
+    });
+  }
 
   function mediaAssetUrl(path) {
     const raw = String(path || "").trim();
@@ -95,14 +130,27 @@
       <div class="detailHeroMediaStage">
         ${images.map((path, index) => `
           <img
+            class="detailHeroBackdrop ${index === 0 ? "is-active" : ""}"
+            src="${escapeAttr(mediaAssetUrl(path))}"
+            alt=""
+            aria-hidden="true"
+            ${index === 0 ? "" : 'loading="lazy"'}
+            decoding="async"
+            data-backdrop-index="${index}">
+        `).join("")}
+        ${images.map((path, index) => `
+          <img
             class="detailHeroSlide ${index === 0 ? "is-active" : ""}"
             src="${escapeAttr(mediaAssetUrl(path))}"
             alt="${escapeAttr(`${v.name} — foto ${index + 1}`)}"
             ${index === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'}
             decoding="async"
             data-detail-slide
+            data-media-path="${escapeAttr(path)}"
             data-slide-index="${index}">
         `).join("")}
+
+        <span class="detailMediaCredit" data-detail-credit hidden></span>
 
         ${images.length > 1 ? `
           <button
@@ -145,6 +193,11 @@
 
         allSlides.forEach(slide => slide.classList.remove("is-active"));
         available[current].classList.add("is-active");
+        const activeIndex = available[current].dataset.slideIndex;
+        viewer.querySelectorAll("[data-backdrop-index]").forEach(b => {
+          b.classList.toggle("is-active", b.dataset.backdropIndex === activeIndex);
+        });
+        refreshCredits(viewer.parentElement || document);
 
         if (counter) {
           const absoluteIndex = Number(available[current].dataset.slideIndex || 0) + 1;
@@ -167,6 +220,7 @@
         });
 
         slide.addEventListener("error", () => {
+          viewer.querySelector(`[data-backdrop-index="${slide.dataset.slideIndex}"]`)?.remove();
           slide.classList.add("is-failed");
           slide.classList.remove("is-active");
           activate(current);
@@ -264,5 +318,6 @@
     mediaImages: v43MediaImages,
     bindVehicleImages,
     bindDetailMediaViewer,
+    photoCredit: creditFor,
   };
 })();
