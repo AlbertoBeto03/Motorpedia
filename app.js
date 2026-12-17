@@ -980,11 +980,11 @@ function vehicleCoverHtml(v){
 }
 function mediaMetaHtml(v){
  const count=mediaImages(v).length;
- const hasArticle=Boolean(v?.article);
- if(!count&&!hasArticle) return "";
+ const articleLabel=v?.article?"Artículo":(v?.articleGeneration?"Artículo de gama":"");
+ if(!count&&!articleLabel) return "";
  return `<div class="contentMeta">
    ${count?`<span>${count} ${count===1?"foto":"fotos"}</span>`:""}
-   ${hasArticle?`<span>Artículo</span>`:""}
+   ${articleLabel?`<span>${articleLabel}</span>`:""}
  </div>`;
 }
 function detailGalleryHtml(v){
@@ -997,17 +997,52 @@ function detailGalleryHtml(v){
    </figure>`).join("")}
  </section>`;
 }
-function articleSectionHtml(v){
- if(!v?.article) return "";
- return `<details class="vehicleArticle" data-article-path="${escapeAttr(v.article)}">
+// V5.5: dos niveles de artículo.
+//  · Artículo de versión (v.article): lo propio de esa versión (motor, fiabilidad, veredicto).
+//  · Artículo de gama (v.articleGeneration): lo común a toda la generación.
+// Una versión sin artículo propio muestra solo el de gama, con un aviso.
+function generationVersionsWithArticle(v){
+ return vehicles.filter(x=>x.id!==v.id&&x.article&&x.type===v.type&&x.brand===v.brand&&x.model===v.model&&x.generation===v.generation);
+}
+function articleBlockHtml(path,title,subtitle,{kind="version",note="",extra=""}={}){
+ return `<details class="vehicleArticle vehicleArticle-${kind}" data-article-path="${escapeAttr(path)}">
    <summary>
-     <span><b>Artículo</b><small>Historia, contexto y legado</small></span>
+     <span><em class="articleKind">${kind==="generation"?"Gama":"Versión"}</em><b>${escapeHtml(title)}</b><small>${escapeHtml(subtitle)}</small></span>
      <i>Leer</i>
    </summary>
+   ${note?`<p class="articleNote">${escapeHtml(note)}</p>`:""}
    <div class="articleBody" aria-live="polite">
      <p class="articlePlaceholder">El artículo se cargará al desplegar esta sección.</p>
    </div>
+   ${extra}
  </details>`;
+}
+function articleSiblingsHtml(v){
+ const siblings=generationVersionsWithArticle(v);
+ if(!siblings.length) return "";
+ return `<div class="articleSiblings">
+   <span>Versiones de esta generación con artículo propio</span>
+   <div>${siblings.map(x=>`<button type="button" data-article-vehicle="${escapeAttr(x.id)}">${escapeHtml(x.version&&x.version!=="-"?x.version:x.name)}</button>`).join("")}</div>
+ </div>`;
+}
+function articleSectionHtml(v){
+ if(!v||(!v.article&&!v.articleGeneration)) return "";
+ const genName=[v.model,displayGeneration(v)].filter(x=>x&&x!=="-").join(" ");
+ const blocks=[];
+ if(v.article){
+   blocks.push(articleBlockHtml(v.article,
+     v.articleGeneration?"Artículo de esta versión":"Artículo",
+     v.articleGeneration?"Lo que cambia en esta versión: motor, fiabilidad y veredicto":"Cómo va, convivencia y compra"));
+ }
+ if(v.articleGeneration){
+   blocks.push(articleBlockHtml(v.articleGeneration,
+     `${v.brand} ${genName}`.trim(),
+     "Lo común a todas las versiones de la generación",
+     {kind:"generation",
+      note:v.article?"":"Esta versión aún no tiene artículo propio. Este texto describe lo común a toda la generación; el motor y su fiabilidad pueden cambiar de una versión a otra.",
+      extra:articleSiblingsHtml(v)}));
+ }
+ return `<div class="vehicleArticles">${blocks.join("")}</div>`;
 }
 function bindVehicleImages(scope=document){
  scope.querySelectorAll("img[data-vehicle-image]").forEach(img=>{
@@ -1070,7 +1105,14 @@ function markdownToHtml(markdown){
  return html||"<p>Artículo sin contenido.</p>";
 }
 function bindArticleLoader(scope=document){
- const details=scope.querySelector(".vehicleArticle");
+ scope.querySelectorAll(".vehicleArticle").forEach(bindOneArticle);
+ scope.querySelectorAll("[data-article-vehicle]").forEach(btn=>{
+   if(btn.dataset.bound==="1") return;
+   btn.dataset.bound="1";
+   btn.addEventListener("click",()=>openDetail(btn.dataset.articleVehicle));
+ });
+}
+function bindOneArticle(details){
  if(!details||details.dataset.bound==="1") return;
  details.dataset.bound="1";
  details.addEventListener("toggle",async()=>{

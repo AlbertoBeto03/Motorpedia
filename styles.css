@@ -931,6 +931,31 @@
 .articleBody code{padding:2px 5px;border-radius:4px;background:#1b2026;color:#f0c3b9;font-size:.92em}
 .articleBody a{color:#ff806b;text-decoration:none}.articleBody a:hover{text-decoration:underline}
 .articlePlaceholder,.articleError{color:#747d87;font-style:italic}.articleError{color:#d98979}
+/* V5.5: artículo de versión + artículo de gama */
+.vehicleArticles{display:grid;gap:12px;margin:0 0 32px}
+.vehicleArticles .vehicleArticle{margin:0}
+.vehicleArticle summary .articleKind{
+  display:inline-block;margin-bottom:5px;padding:2px 7px;border:1px solid #3a414a;border-radius:999px;
+  color:#aeb5be;font-size:9px;font-style:normal;font-weight:800;letter-spacing:.1em;text-transform:uppercase
+}
+.vehicleArticle-version summary .articleKind{border-color:#5a2a22;color:#ff806b}
+.vehicleArticle-generation{border-style:dashed}
+.articleNote{
+  margin:18px 24px 0;padding:10px 13px;border:1px solid #3a3322;border-radius:9px;
+  background:#16140e;color:#cdbf9a;font-size:12px;line-height:1.5
+}
+.articleSiblings{padding:16px 24px 22px;border-top:1px solid #23292f}
+.articleSiblings>span{display:block;margin-bottom:9px;color:#89919b;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.articleSiblings div{display:flex;flex-wrap:wrap;gap:7px}
+.articleSiblings button{
+  border:1px solid #353c45;border-radius:8px;padding:7px 11px;background:#12161b;color:#e4e7eb;
+  font-size:12px;cursor:pointer
+}
+.articleSiblings button:hover{border-color:#e24732;background:#321613;color:#fff}
+@media(max-width:700px){
+  .articleNote{margin:16px 18px 0}
+  .articleSiblings{padding:14px 18px 20px}
+}
 @media(max-width:700px){
   .detailGallery2{grid-template-columns:1fr}
   .detailPhoto,.detailPhoto img{min-height:210px;max-height:300px}

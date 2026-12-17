@@ -1,5 +1,5 @@
 {
-  "version": "5.0",
+  "version": "5.5",
   "source": "Base_de_Datos.xlsx",
   "total": 4839,
   "cars": 2912,
@@ -12,6 +12,8 @@
   "yearMin": 1951,
   "yearMax": 2027,
   "withPhotos": 130,
-  "withArticles": 4,
+  "withArticles": 18,
+  "withVersionArticles": 4,
+  "generationArticles": 1,
   "updated": "2026-12-16"
 }
