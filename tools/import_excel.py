@@ -39,7 +39,7 @@ SHEET_CARS = "Coches"
 SHEET_MOTOS = "Motos"
 SHEET_MOTOS_FALLBACK = "Copia de Motos"
 CURRENT_YEAR = date.today().year
-VERSION = "5.0"
+VERSION = "5.5"
 
 # Valores de error que Google Sheets / Excel escriben cuando falla una fórmula
 # (p. ej. Kg/cv sin potencia). Nunca se publican.
@@ -562,7 +562,8 @@ def media_for(brand, vehicle_id, excel_id=None, occurrence=0, photo_group=None):
 
     Fotos, por orden: las propias (ID del Excel, luego ID publicado) y, si no hay
     ninguna, las del grupo ("ID Fotos"). Se usa un solo origen para las dos fotos.
-    El artículo es siempre propio de cada vehículo.
+    El artículo de versión es siempre propio de cada vehículo (el de generación
+    se busca aparte, con find_generation_article).
     """
     brand_slug = slugify(brand)
     names = media_names(vehicle_id, excel_id, occurrence)
@@ -594,6 +595,35 @@ def media_for(brand, vehicle_id, excel_id=None, occurrence=0, photo_group=None):
             article = p.relative_to(ROOT).as_posix()
             break
     return images, article, brand_slug, photo_mode, photo_from
+
+
+# V5.5: artículo de generación (o "de gama"). Un solo texto con lo común a todas
+# las versiones de una generación: content/articles/<marca>/<ID de generación>.md.
+# El ID de generación es el ID Motorpedia sin la Versión, con la misma fórmula
+# que la hoja:
+#   coches → car-Marca-Modelo-Generación          (car-BMW-Serie 1-F20)
+#   motos  → moto-marca-modelo-generación         (moto-honda-cb500x-gen-2-(pc44))
+# Cada versión puede tener además su propio artículo, más corto, con lo que cambia.
+def _moto_id_part(value):
+    return re.sub(r"[\s/.]", "-", str(value).lower())
+
+
+def generation_article_id(record):
+    """ID del artículo de generación de un vehículo (ID Motorpedia sin la Versión)."""
+    parts = [record.get("brand"), record.get("model"), record.get("generation")]
+    if any(p in (None, "") for p in parts):
+        return None
+    if record.get("type") == "moto":
+        return "moto-" + "-".join(_moto_id_part(p) for p in parts)
+    return "car-" + "-".join(str(p) for p in parts)
+
+
+def find_generation_article(brand_slug, generation_id):
+    """Ruta del artículo de generación, si existe."""
+    if not generation_id:
+        return None
+    p = _dir_index(ARTICLE_ROOT / brand_slug).get((media_key(generation_id), ".md"))
+    return p.relative_to(ROOT).as_posix() if p is not None else None
 
 
 def web_path(path):
@@ -961,9 +991,12 @@ def main():
                 record["brand"], vehicle_id, explicit, media_occurrence, photo_group
             )
             expected = safe_filename(media_names(vehicle_id, explicit, media_occurrence)[0])
+            generation_id = generation_article_id(record)
+            generation_article = find_generation_article(brand_slug, generation_id)
             record["id"] = vehicle_id
             record["media"] = {"images": [web_path(i) for i in images]}
             record["article"] = web_path(article)
+            record["articleGeneration"] = web_path(generation_article)
             vehicles.append(prune(record))
 
             index_rows.append({
@@ -990,6 +1023,10 @@ def main():
                 "photo_2": images[1] if len(images) > 1 else "",
                 "article_file": f"content/articles/{brand_slug}/{expected}.md",
                 "article_exists": "yes" if article else "no",
+                "generation_article_file": (
+                    f"content/articles/{brand_slug}/{safe_filename(generation_id)}.md" if generation_id else ""
+                ),
+                "generation_article_exists": "yes" if generation_article else "no",
                 "spec_count": len(record.get("specs", {})),
             })
 
@@ -1009,7 +1046,10 @@ def main():
         "yearMin": min((v["yearStart"] for v in vehicles if v.get("yearStart")), default=None),
         "yearMax": max((v["yearEnd"] for v in vehicles if v.get("yearEnd")), default=None),
         "withPhotos": sum(bool(v["media"]["images"]) for v in vehicles),
-        "withArticles": sum(bool(v.get("article")) for v in vehicles),
+        # Fichas con algo que leer (artículo propio o de generación).
+        "withArticles": sum(bool(v.get("article") or v.get("articleGeneration")) for v in vehicles),
+        "withVersionArticles": sum(bool(v.get("article")) for v in vehicles),
+        "generationArticles": len({v["articleGeneration"] for v in vehicles if v.get("articleGeneration")}),
         "updated": max((v["updated"] for v in vehicles if v.get("updated")), default=None),
     }
 
@@ -1024,7 +1064,8 @@ def main():
         "signature", "id", "excel_id", "id_source", "type", "brand", "category", "subcategory",
         "model", "generation", "version", "name", "years",
         "photo_folder", "quick_photo_1", "quick_photo_2", "photo_group", "photo_from", "photo_mode",
-        "photo_1", "photo_2", "article_file", "article_exists", "spec_count",
+        "photo_1", "photo_2", "article_file", "article_exists",
+        "generation_article_file", "generation_article_exists", "spec_count",
     ]
     with (DATA_DIR / "content-index.csv").open("w", encoding="utf-8", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=fields)
@@ -1034,7 +1075,8 @@ def main():
     print(
         f"Motorpedia V{VERSION} actualizada desde {db.name}: {stats['total']} vehículos "
         f"({stats['cars']} coches + {stats['motos']} motos), "
-        f"{stats['withPhotos']} fichas con fotos y {stats['withArticles']} con artículo."
+        f"{stats['withPhotos']} fichas con fotos y {stats['withArticles']} con artículo "
+        f"({stats['withVersionArticles']} propios, {stats['generationArticles']} de generación)."
     )
 
 

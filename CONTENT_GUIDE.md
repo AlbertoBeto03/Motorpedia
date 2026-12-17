@@ -152,6 +152,37 @@ El texto no se descarga hasta que el usuario pulsa `Leer`.
 
 ---
 
+# V5.5 — artículo de gama (generación) + artículo de versión
+
+Para no repetir el mismo texto en todas las versiones de una generación, hay
+dos niveles de artículo:
+
+| Nivel | Archivo | Qué cuenta |
+|---|---|---|
+| Gama | `content/articles/<marca>/<ID de generación>.md` | Lo común a toda la generación: diseño, interior, chasis, convivencia, compra general |
+| Versión | `content/articles/<marca>/<ID Motorpedia>.md` | Lo que cambia en esa versión: motor, fiabilidad de esa mecánica, compra y veredicto |
+
+El **ID de generación** es el ID Motorpedia sin la Versión:
+
+```text
+Coches → car-Marca-Modelo-Generación        car-BMW-Serie 1-F20
+Motos  → moto-marca-modelo-generación       moto-honda-cb500x-gen-2-(pc44)
+```
+
+La ruta exacta de los dos archivos de cada versión está en `data/content-index.csv`
+(columnas `article_file` y `generation_article_file`).
+
+En la ficha:
+
+- Versión con artículo propio y de gama → dos bloques: «Artículo de esta versión» y «Gama».
+- Versión sin artículo propio → solo el de gama, con un aviso de que describe la generación.
+- El bloque de gama lista las versiones de esa generación que tienen artículo propio, con un botón para abrir cada una.
+- Un restyling con generación propia en la hoja (p. ej. `F20N`) necesita su propio artículo de gama.
+
+Plantillas: `content/articles/ARTICLE_TEMPLATE_GAMA.md` y `content/articles/ARTICLE_TEMPLATE.md`.
+
+---
+
 # Actualización automática de GitHub
 
 Workflow:

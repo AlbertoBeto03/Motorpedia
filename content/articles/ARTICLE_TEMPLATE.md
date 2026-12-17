@@ -1,21 +1,35 @@
-# Historia y contexto
+# <Marca> <versión> (<generación>): <tesis en una frase>
 
-Introduce esta versión: dónde encaja en la gama, qué la diferencia y por qué es relevante.
+<!--
+Dos formatos de artículo de versión:
 
-## Desarrollo y evolución
+A) Versión CON artículo de gama (content/articles/<marca>/<ID de generación>.md):
+   escribe solo lo que cambia en esta versión, con estas secciones:
+   Qué cambia en esta versión · Motor y transmisión · Lo que puede salir mal ·
+   Comprar uno hoy · Para quién tiene sentido · Veredicto
 
-Contexto de lanzamiento, cambios frente a su predecesor y evolución durante su vida comercial.
+B) Versión SIN artículo de gama (o versión muy distinta del resto):
+   artículo completo, con las 10 secciones de abajo.
 
-## Técnica y sensaciones
+Borra este bloque de comentario antes de guardar: la web lo mostraría como texto.
+-->
 
-Explica lo que la ficha técnica por sí sola no cuenta: carácter del motor, chasis, comportamiento, virtudes y defectos.
+## Qué es y por qué importa
 
-## Mercado y legado
+## Primera impresión y calidad
 
-Recepción, rivales, problemas conocidos, interés actual y legado dentro de la marca.
+## Motor y transmisión
 
-> Utiliza este bloque para una nota o cita breve que merezca destacarse.
+## Chasis y sensaciones
 
-## Fuentes / notas
+## Cuando conduces por placer
 
-- Puedes conservar aquí enlaces y referencias.
+## Convivencia diaria y viajes
+
+## Lo que puede salir mal
+
+## Comprar uno hoy
+
+## Para quién tiene sentido
+
+## Veredicto

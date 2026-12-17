@@ -30,7 +30,7 @@
   const S = () => window.MotorpediaSpecs || {};
   const C = () => window.MotorpediaClassification || {};
   const hasPhoto = v => Array.isArray(v?.media?.images) && v.media.images.some(Boolean);
-  const hasArticle = v => Boolean(v?.article);
+  const hasArticle = v => Boolean(v?.article || v?.articleGeneration);
   const levelA = v => C().levelA ? C().levelA(v) : String(v?.category || "");
   const levelB = v => C().levelB ? C().levelB(v) : String(v?.subcategory || "");
   const fuelGroup = v => v?.fuel && S().fuelInfo ? S().fuelInfo(v.fuel).group : "";
