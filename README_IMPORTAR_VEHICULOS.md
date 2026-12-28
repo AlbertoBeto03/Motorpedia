@@ -478,6 +478,25 @@ Después de subir el Excel:
 
 ---
 
+## Auditar la base de datos antes de subirla
+
+`tools/auditar.py` busca errores mecánicos: IDs repetidos, fórmulas rotas, formatos que no siguen la Leyenda, precios invertidos, posibles pesos UE, consumos que no cuadran, filas desordenadas, `Completo` mal marcado o fotos que ninguna fila enlaza. Solo lee, no cambia nada.
+
+```text
+python tools/auditar.py --resumen                          # recuento de toda la hoja Coches
+python tools/auditar.py --marca Volvo --modelo S60         # detalle de un modelo
+python tools/auditar.py --regla id-duplicado --max 0       # una sola regla, todas las filas
+python tools/auditar.py --hoja Motos --marca Aprilia
+python tools/auditar.py coches.json --marca Audi           # valores de la hoja guardados en JSON
+```
+
+- **ERROR**: incumple una regla y hay que corregirlo.
+- **AVISO**: es raro o está incompleto; hay que mirarlo, pero puede estar bien.
+
+No contrasta los datos con km77 ni zeperfs: que salga limpio no significa que sean ciertos.
+
+---
+
 # 11. `content-index.csv`: el índice maestro
 
 Este archivo se genera automáticamente y sirve para localizar contenido.
@@ -591,6 +610,7 @@ Base_de_Datos.xlsx
 [ ] Rellenar Categoría/Subcategoría si corresponde
 [ ] Añadir especificaciones disponibles
 [ ] Guardar Excel
+[ ] Pasar tools/auditar.py y corregir los ERROR
 [ ] Subir Base_de_Datos.xlsx
 [ ] Comprobar GitHub Actions
 [ ] Comprobar content-index.csv

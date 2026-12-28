@@ -10,6 +10,8 @@ Base_de_Datos.xlsx      (Archivo → Descargar → Microsoft Excel)
 
 `tools/import_excel.py` convierte ese archivo en JSON. La web no usa backend ni base de datos SQL.
 
+`tools/auditar.py` revisa la base de datos en busca de errores antes de publicarla (uso en `README_IMPORTAR_VEHICULOS.md`).
+
 ## V5.0 — adaptación a la nueva base de datos
 
 Novedades de la base de datos que ya se muestran en la web:
