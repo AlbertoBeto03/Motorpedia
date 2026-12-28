@@ -323,6 +323,9 @@
     "Consumo real": ["L/100 km", 2], "Autovía": ["L/100 km", 2], "Consumo": ["L/100 km", 2], "CO₂": ["g/km", 0],
     "SCx": ["m²", 3], "Cx": ["", 3], "Eficiencia": ["", 1], "ZePerfs": ["", 0], "Deportividad": ["", 0], "Pista": ["", 0]
   };
+  // En los eléctricos el consumo de la base de datos está en kWh/100 km.
+  const CONSUMPTION_KEYS = new Set(["Consumo homologado", "Consumo real", "Autovía"]);
+  const isElectric = v => v?.type === "car" && norm(v?.fuel) === "E";
   const PRICE_KEYS = new Set(["Precio original", "Precio original España", "Precio nueva", "Precio actual", "Precio mínimo", "Precio máximo"]);
 
   const simple = (main, sub) => ({ html: `<span class="vMain">${esc(main)}</span>${sub ? `<span class="vSub">${esc(sub)}</span>` : ""}`, text: sub ? `${main} (${sub})` : String(main) });
@@ -416,7 +419,8 @@
     }
     if (PRICE_KEYS.has(key)) return simple(formatCurrency(value));
     if (UNITS[key]) {
-      const [u, dec] = UNITS[key];
+      const [baseUnit, dec] = UNITS[key];
+      const u = CONSUMPTION_KEYS.has(key) && isElectric(v) ? "kWh/100 km" : baseUnit;
       const range = norm(value).match(/^(\d+(?:[.,]\d+)?)\s*[-–]\s*(\d+(?:[.,]\d+)?)$/);
       if (range && u) return simple(`${formatNumber(range[1], 0, dec)} – ${formatNumber(range[2], 0, dec)} ${u}`, key === "Altura asiento" ? "Regulable" : "");
       if (numericValue(value) === null) return simple(norm(value));
@@ -610,7 +614,7 @@
       if (numericValue(s["0-100 km/h"]) !== null) push("0-100 km/h", unit(s["0-100 km/h"], "s", 2));
       if (numericValue(s["Velocidad máxima"]) !== null) push("Velocidad máx.", unit(s["Velocidad máxima"], "km/h"));
       const cons = numericValue(s["Consumo real"]) !== null ? ["Consumo real", s["Consumo real"]] : numericValue(s["Consumo homologado"]) !== null ? ["Consumo homol.", s["Consumo homologado"]] : null;
-      if (cons) push(cons[0], unit(cons[1], "L/100", 2));
+      if (cons) push(cons[0], unit(cons[1], isElectric(v) ? "kWh/100" : "L/100", 2));
       const b = bcfInfo(s["Fiabilidad BCF"]);
       if (b) push(b.estimated ? "Fiabilidad (est.)" : "Fiabilidad", `${formatNumber(b.score, 1, 1)} / 10`);
       if (facts.length < 4 && has(s["Transmisión"])) push("Cambio", transmissionLines(s["Transmisión"]).map(l => l.main.replace(/ de (\d+) velocidades/, " $1v")).join(" / "));
@@ -652,6 +656,8 @@
 
     const bestFor = key => {
       if (list.length < 2 || (!BETTER_HIGH.has(key) && !BETTER_LOW.has(key))) return null;
+      // kWh y litros no se pueden comparar entre sí.
+      if (CONSUMPTION_KEYS.has(key) && list.some(isElectric) && !list.every(isElectric)) return null;
       const nums = perVehicle.map(m => m.get(key)?.n).map(n => Number.isFinite(n) ? n : null);
       if (nums.filter(n => n !== null).length < 2) return null;
       const valid = nums.filter(n => n !== null);
