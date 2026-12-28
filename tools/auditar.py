@@ -232,7 +232,7 @@ FORMATOS["Freno tras"] = FORMATOS["Freno del"]
 FORMATOS["Neum tras"] = FORMATOS["Neum del"]
 FORMATOS = {c: (re.compile(p), ej) for c, (p, ej) in FORMATOS.items()}
 
-# Freno válido pero sin acabar: falta el tipo, el diámetro o el número de pistones.
+# Freno sin acabar: falta el tipo o el diámetro. Los pistones son opcionales (28/12/2026).
 FRENO_CORTO = re.compile(r"Disco(?: [VS])?(?: \d{3})?(?: - \d{3})*")
 
 # Márgenes amplios: fuera de ellos casi siempre es una errata o una columna cambiada.
@@ -374,8 +374,6 @@ class Auditor:
         for c, (patron, ejemplo) in FORMATOS.items():
             v = re.sub(r"\s+", " ", f.dato(c))
             if not v or v in ERROR_VALUES or patron.fullmatch(v):
-                if c.startswith("Freno") and v.startswith("Disco") and "/" not in v:
-                    self.aviso("freno-incompleto", f, f"{c} «{v}»: falta el nº de pistones")
                 continue
             if c.startswith("Freno") and FRENO_CORTO.fullmatch(v):
                 self.aviso("freno-incompleto", f, f"{c} «{v}»: faltan datos (ej.: {ejemplo})")
@@ -499,7 +497,9 @@ class Auditor:
         faltan = [self.nombres.get(k, k) for k, i in self.cab.items()
                   if k not in CONTROL and not k.startswith("revisado")
                   and (i >= len(f._val) or f._val[i] is None or not str(f._val[i]).strip())]
-        pendiente = f.txt("Pendiente").strip()
+        # Una nota que solo pide los pistones de los frenos no impide marcar Completo.
+        pendiente = [n for n in f.txt("Pendiente").split("|")
+                     if n.strip() and not re.fullmatch(r"\s*Freno[^:|]*:[^|:;,]*\bpistones\b[^|:;,]*", n, re.I)]
         if f.marcada("Completo"):
             if faltan:
                 self.error("completo", f, f"marcada Completo con {len(faltan)} celdas vacías: {', '.join(faltan[:6])}{'…' if len(faltan) > 6 else ''}")
